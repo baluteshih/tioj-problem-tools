@@ -1,0 +1,10 @@
+[default]
+tioj_url = "" # leave blank to prompt for the URL
+tioj_username = "" # leave blank to prompt for the username
+tioj_password = "" # leave blank to prompt for the password
+metadata_schema = "{CONFIGS_DIR}/metadata.schema"
+solutions_schema = "{CONFIGS_DIR}/solutions.schema"
+subtasks_schema = "{CONFIGS_DIR}/subtasks.schema"
+solution_code_verdict = "model_solution"
+replace_headers = ["testlib.h"] # replace the string '#include "name.h"' of all the code by the content of header
+replace_header_paths = "{RESOURCES_DIR}/files" # os.path.join(path, header name)

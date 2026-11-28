@@ -5,9 +5,9 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-import src.session as session_module
-from src.exceptions import TIOJError
-from src.tioj_interactor import TIOJSession
+import tioj_problem_tools.session as session_module
+from tioj_problem_tools.client import TIOJSession
+from tioj_problem_tools.exceptions import TIOJError
 
 HTML = Path(__file__).parent / "fixtures" / "html"
 

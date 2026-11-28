@@ -4,8 +4,8 @@ from unittest.mock import Mock
 
 import pytest
 
-import src.submit as submit
-from src.exceptions import TIOJError
+import tioj_problem_tools.submit as submit
+from tioj_problem_tools.exceptions import TIOJError
 
 HTML = Path(__file__).parent / "fixtures" / "html"
 COMPILERS = [("c++17", "c++17/GNU C++", "17"), ("python3", "python3/Python 3", "93")]

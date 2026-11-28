@@ -7,10 +7,18 @@ By using a specific format base on [Task Preparation System](https://github.com/
 
 To be short, tioj-problem-tools parses TPS-format problem directories and uses the front-end interface to interact with TIOJ. To deal with custom TIOJ-format, tioj-problem-tools also provides [toml](https://toml.io/en/) configuration files and [JSON schema](https://json-schema.org/understanding-json-schema/index.html) for users to customize their formats.
 
-## Prerequisites
+## Installation
 
-Use Python 3.11 or newer. From the repository root, create a virtual environment and install
-runtime dependencies:
+Use Python 3.11 or newer. Install directly from GitHub with [pipx](https://pipx.pypa.io/):
+
+```bash
+pipx install 'git+https://github.com/baluteshih/tioj-problem-tools.git'
+```
+
+The project is not published to PyPI. Once a release is available, you can install a specific
+Git tag or download its wheel from GitHub Releases and install it with `pipx install <wheel-file>`.
+
+For a source checkout or development installation, use a virtual environment:
 
 ```bash
 python3 -m venv .venv
@@ -23,36 +31,41 @@ On Windows, activate the environment with `.venv\Scripts\activate` instead. The 
 
 ## Usage
 
-Copy the example configuration and edit `configs/default_settings.toml` with your TIOJ URL
-and username. Leave the password blank to enter it interactively (the URL and username may
-also be left blank for prompts).
+Initialize your configuration before the first use:
 
 ```bash
-cp -r configs.example configs
-python tioj.py --help
+tioj init-config
+tioj --help
 ```
 
-`configs/` is local and ignored by Git. To work with multiple TIOJ instances, make another
-copy and specify its directory with the existing `CONFIGS_DIR` environment variable:
+The command creates missing files without overwriting existing ones. Edit `default_settings.toml`
+in your configuration directory with your TIOJ URL and username. Leave the password blank to enter
+it interactively (the URL and username may also be left blank for prompts).
+
+The configuration directory is chosen in this order:
+
+1. `CONFIGS_DIR`, if set (absolute or relative to the working directory).
+2. `$XDG_CONFIG_HOME/tioj-problem-tools`, if `XDG_CONFIG_HOME` is an absolute path.
+3. `~/.config/tioj-problem-tools`.
+
+To work with multiple TIOJ instances, use different configuration directories:
 
 ```bash
-cp -r configs.example configs-local
-# Edit configs-local/default_settings.toml and any instance-specific settings.
-CONFIGS_DIR=configs-local python tioj.py whoami
+CONFIGS_DIR=~/.config/tioj-local tioj init-config
+# Edit ~/.config/tioj-local/default_settings.toml and any instance-specific settings.
+CONFIGS_DIR=~/.config/tioj-local tioj whoami
 ```
 
-Directories named `configs-*` at the repository root are also ignored. For a configuration
-outside the repository, set `CONFIGS_DIR` to its absolute path.
+**Upgrading an existing checkout:** Keep a backup of your previous `configs/` directory, including
+local values. To continue using it in place, set `CONFIGS_DIR` to that directory and run
+`tioj init-config` to create missing files. Alternatively, initialize the new default directory
+and transfer your custom values into it. Existing configuration files are not overwritten; compare
+older files with the bundled templates to add any newly required keys. The old `configs/` and
+`configs-*` directories at the repository root remain Git-ignored.
 
-**Upgrading an existing checkout:** Before updating, back up your existing `configs/` directory
-outside the repository, including any local changes. Git may refuse to update if tracked
-configuration files have local edits; after verifying the backup, restore the tracked files
-before updating. The previously tracked configuration files are now provided in
-`configs.example/`. After updating, copy the new examples into your local `configs/` directory
-and transfer your local values and customizations from the backup. Do not overwrite new
-configuration keys with an old copy of the entire directory.
-
-Since this tool uses Typer, you can also use Typer CLI (for example, `typer tioj.py`).
+The default schemas and header files are packaged with the application, so no repository checkout
+is needed. `python -m tioj_problem_tools` also works; after an editable installation, the old
+`python tioj.py` entry point remains available in the source checkout.
 
 ## Features
 
@@ -72,7 +85,7 @@ tioj-problem-tools use the [python implementation](https://python-jsonschema.rea
 
 ### Choose whether to use public samples
 
-Sample paths are configurable in `configs/path_settings.toml`: `sample` defaults to `tests/0-*`
+Sample paths are configurable in `path_settings.toml`: `sample` defaults to `tests/0-*`
 and `public_sample` defaults to `public/examples/*`. By default, problems with a grader use
 `public_sample`, and other problems use `sample`. To override this per problem, set
 `use_public_sample` in `problem.json` to `true` for `public_sample` or `false` for `sample`.
@@ -90,7 +103,7 @@ stays yours and can be filled in again later by `upload-problem`.
 
 ### Neat config files
 
-The `configs.example/` directory provides the default TOML settings and JSON schemas. Users customize their local `configs/` directory (or the directory named by `CONFIGS_DIR`) without modifying the tracked examples.
+The bundled resources in `src/tioj_problem_tools/resources/configs.example/` provide the default TOML settings and JSON schemas. Use `tioj init-config` and edit your selected configuration directory without modifying the tracked examples.
 
 ### Edit the tags without knowing what is already there
 
@@ -98,10 +111,10 @@ The `configs.example/` directory provides the default TOML settings and JSON sch
 touch one tag on a problem that is tagged on TIOJ but not in its directory. `update-tag` reads
 the current tags back first and edits them in place, so adding one keeps the rest.
 ```
-python tioj.py update-tag 1234 dp graph      # add two tags
-python tioj.py update-tag 1234 dp --remove   # drop one
-python tioj.py update-tag 1234 dp --clear    # replace everything with dp
-python tioj.py update-tag 1234 --clear       # no tags at all
+tioj update-tag 1234 dp graph      # add two tags
+tioj update-tag 1234 dp --remove   # drop one
+tioj update-tag 1234 dp --clear    # replace everything with dp
+tioj update-tag 1234 --clear       # no tags at all
 ```
 Pass `--solution` to edit the solution tags instead. A single argument may hold several tags
 separated by commas, the way TIOJ itself stores them.
@@ -120,7 +133,7 @@ The development tools are configured in `pyproject.toml`:
 ruff check .
 ruff format --check .
 python -m pytest
-python -m pytest --cov=src --cov=tioj --cov-report=term-missing
+python -m pytest --cov=tioj_problem_tools --cov-report=term-missing
 ```
 
 Tests use example settings, temporary TPS problem directories, static HTML fixtures, and
@@ -131,8 +144,9 @@ GitHub Actions runs the test suite and produces coverage reports on Python 3.11 
 pull requests and pushes to `main`. All Python source and test code must pass Ruff lint and
 formatting checks. Coverage is reported without a minimum threshold for now.
 
-The application is still run from the source checkout; installing the package as a standalone
-CLI is planned for a later phase.
+Build and validate the Python distributions with `python -m build`. CI installs the wheel in a
+new environment and checks the CLI, configuration setup, and bundled resources from outside the
+checkout. The project does not publish to PyPI.
 
 ## Todolist
 

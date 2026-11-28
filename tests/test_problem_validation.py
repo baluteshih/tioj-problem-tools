@@ -2,13 +2,13 @@ import json
 
 import pytest
 
-from src.exceptions import TIOJError
-from src.problem_handler.problem import Problem
-from src.problem_handler.verify_metadata import verify_metadata
-from src.problem_handler.verify_sample import verify_sample
-from src.problem_handler.verify_solutions import verify_solutions
-from src.problem_handler.verify_subtasks import verify_subtasks
-from src.problem_handler.verify_testdata import verify_testdata
+from tioj_problem_tools.exceptions import TIOJError
+from tioj_problem_tools.problem_handler.problem import Problem
+from tioj_problem_tools.problem_handler.verify_metadata import verify_metadata
+from tioj_problem_tools.problem_handler.verify_sample import verify_sample
+from tioj_problem_tools.problem_handler.verify_solutions import verify_solutions
+from tioj_problem_tools.problem_handler.verify_subtasks import verify_subtasks
+from tioj_problem_tools.problem_handler.verify_testdata import verify_testdata
 
 
 def test_complete_problem(problem_dir, settings):

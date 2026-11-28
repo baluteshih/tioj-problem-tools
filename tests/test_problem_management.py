@@ -4,12 +4,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from src.exceptions import TIOJError
-from src.problem_handler.create_empty_problem import create_empty_problem
-from src.problem_handler.edit_problem import edit_problem
-from src.problem_handler.init_problem import init_problem
-from src.problem_handler.problem import Problem
-from src.problem_handler.update_tag import parse_tags, update_tag
+from tioj_problem_tools.exceptions import TIOJError
+from tioj_problem_tools.problem_handler.create_empty_problem import create_empty_problem
+from tioj_problem_tools.problem_handler.edit_problem import edit_problem
+from tioj_problem_tools.problem_handler.init_problem import init_problem
+from tioj_problem_tools.problem_handler.problem import Problem
+from tioj_problem_tools.problem_handler.update_tag import parse_tags, update_tag
 
 
 def test_create_empty_problem(tioj_client, settings):
@@ -82,7 +82,7 @@ def test_update_tags(tioj_client, settings, tags, remove, clear, solution, expec
 
 
 def test_upload_sample(monkeypatch, problem_dir, tioj_client, settings):
-    module = importlib.import_module("src.problem_handler.upload_sample")
+    module = importlib.import_module("tioj_problem_tools.problem_handler.upload_sample")
     clean = Mock()
     monkeypatch.setattr(module, "clean_sample", clean)
     problem = Problem(problem_dir, settings)
@@ -99,7 +99,9 @@ def test_upload_sample(monkeypatch, problem_dir, tioj_client, settings):
 
 
 def test_upload_subtasks(monkeypatch, problem_dir, tioj_client, settings):
-    module = importlib.import_module("src.problem_handler.upload_subtasks_data")
+    module = importlib.import_module(
+        "tioj_problem_tools.problem_handler.upload_subtasks_data"
+    )
     clean = Mock()
     monkeypatch.setattr(module, "clean_subtasks_data", clean)
     monkeypatch.setattr(
@@ -117,7 +119,9 @@ def test_upload_subtasks(monkeypatch, problem_dir, tioj_client, settings):
 
 
 def test_upload_testdata(monkeypatch, problem_dir, tioj_client, settings):
-    module = importlib.import_module("src.problem_handler.upload_testdata")
+    module = importlib.import_module(
+        "tioj_problem_tools.problem_handler.upload_testdata"
+    )
     clean = Mock()
     monkeypatch.setattr(module, "clean_testdata", clean)
     problem = Problem(problem_dir, settings)
@@ -144,7 +148,9 @@ def test_upload_testdata(monkeypatch, problem_dir, tioj_client, settings):
 
 
 def test_update_testcase_metadata_only(monkeypatch, problem_dir, tioj_client, settings):
-    module = importlib.import_module("src.problem_handler.update_testcase")
+    module = importlib.import_module(
+        "tioj_problem_tools.problem_handler.update_testcase"
+    )
     monkeypatch.setattr(
         module,
         "get_data_endpointmap",
@@ -167,7 +173,9 @@ def test_update_testcase_metadata_only(monkeypatch, problem_dir, tioj_client, se
 
 
 def test_reset_problem_keeps_id(monkeypatch, tioj_client, settings):
-    module = importlib.import_module("src.problem_handler.delete_problem")
+    module = importlib.import_module(
+        "tioj_problem_tools.problem_handler.delete_problem"
+    )
     for name in ("clean_testdata", "clean_sample", "clean_subtasks_data"):
         monkeypatch.setattr(module, name, Mock())
     module.delete_problem("42", tioj_client, settings)
@@ -198,7 +206,9 @@ def test_reset_problem_keeps_id(monkeypatch, tioj_client, settings):
 def test_delete_submission_checks_owner_and_confirmation(
     tioj_client, settings, submitter, confirmed, deleted
 ):
-    module = importlib.import_module("src.problem_handler.delete_submission")
+    module = importlib.import_module(
+        "tioj_problem_tools.problem_handler.delete_submission"
+    )
     label = (
         f'<a href="/users/{submitter}">{submitter}</a>' if submitter else "Anonymous"
     )
@@ -219,7 +229,7 @@ def test_delete_submission_checks_owner_and_confirmation(
 
 
 def test_update_metadata(tioj_client, settings):
-    from src.problem_handler.update_metadata import update_metadata
+    from tioj_problem_tools.problem_handler.update_metadata import update_metadata
 
     update_metadata("0042", "title", "New title", tioj_client, settings)
     tioj_client.submit_form.assert_called_once_with(
@@ -228,7 +238,7 @@ def test_update_metadata(tioj_client, settings):
 
 
 def test_update_unknown_metadata_never_writes(tioj_client, settings):
-    from src.problem_handler.update_metadata import update_metadata
+    from tioj_problem_tools.problem_handler.update_metadata import update_metadata
 
     with pytest.raises(TIOJError):
         update_metadata("42", "unknown", "value", tioj_client, settings)
@@ -237,8 +247,10 @@ def test_update_unknown_metadata_never_writes(tioj_client, settings):
 
 @pytest.mark.parametrize("kind", ["sample", "subtasks"])
 def test_clean_nested_fields_leaves_unrelated_fields(tioj_client, settings, kind):
-    from src.problem_handler.clean_sample import clean_sample
-    from src.problem_handler.clean_subtasks_data import clean_subtasks_data
+    from tioj_problem_tools.problem_handler.clean_sample import clean_sample
+    from tioj_problem_tools.problem_handler.clean_subtasks_data import (
+        clean_subtasks_data,
+    )
 
     sample = "problem[sample_testdata_attributes][0][_destroy]"
     subtask = "problem[subtasks_attributes][1][_destroy]"
@@ -256,8 +268,10 @@ def test_clean_nested_fields_leaves_unrelated_fields(tioj_client, settings, kind
 def test_testdata_list_mappings(tioj_client, settings):
     from pathlib import Path
 
-    from src.problem_handler.get_data_endpointmap import get_data_endpointmap
-    from src.problem_handler.get_data_idmap import get_data_idmap
+    from tioj_problem_tools.problem_handler.get_data_endpointmap import (
+        get_data_endpointmap,
+    )
+    from tioj_problem_tools.problem_handler.get_data_idmap import get_data_idmap
 
     html = Path(__file__).parent / "fixtures" / "html" / "testdata_list.html"
     tioj_client.get.return_value.text = html.read_text()
@@ -272,8 +286,8 @@ def test_testdata_list_mappings(tioj_client, settings):
 
 
 def test_upload_checker_and_grader(problem_dir, tioj_client, settings):
-    from src.problem_handler.upload_checker import upload_checker
-    from src.problem_handler.upload_grader import upload_grader
+    from tioj_problem_tools.problem_handler.upload_checker import upload_checker
+    from tioj_problem_tools.problem_handler.upload_grader import upload_grader
 
     problem = Problem(problem_dir, settings)
     settings.default.replace_headers = ["testlib.h"]
@@ -297,7 +311,9 @@ def test_upload_checker_and_grader(problem_dir, tioj_client, settings):
 def test_update_testcase_reopens_input_for_each_endpoint(
     monkeypatch, problem_dir, tioj_client, settings
 ):
-    module = importlib.import_module("src.problem_handler.update_testcase")
+    module = importlib.import_module(
+        "tioj_problem_tools.problem_handler.update_testcase"
+    )
     monkeypatch.setattr(
         module,
         "get_data_endpointmap",
@@ -324,7 +340,9 @@ def test_update_testcase_reopens_input_for_each_endpoint(
 def test_upload_closes_files_after_request_failure(
     monkeypatch, problem_dir, tioj_client, settings
 ):
-    module = importlib.import_module("src.problem_handler.upload_testdata")
+    module = importlib.import_module(
+        "tioj_problem_tools.problem_handler.upload_testdata"
+    )
     monkeypatch.setattr(module, "clean_testdata", Mock())
     problem = Problem(problem_dir, settings)
     handles = []

@@ -1,7 +1,11 @@
 import pytest
 
-from src.helper import compress_id_list
-from src.tps_parser import DataParseError, MappingVisitor, parse_data_or_throw
+from tioj_problem_tools.helper import compress_id_list
+from tioj_problem_tools.tps_parser import (
+    DataParseError,
+    MappingVisitor,
+    parse_data_or_throw,
+)
 
 
 @pytest.mark.parametrize(
