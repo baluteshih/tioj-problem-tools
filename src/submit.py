@@ -65,13 +65,13 @@ def resolve_compiler(compiler, path, compilers, settings):
         extension = os.path.splitext(path)[1].lstrip('.').lower()
         if not extension:
             helper.throw_error(f'{path} has no extension to take a compiler from, name one with --compiler. Available: {available}.')
-        table = settings.tioj_instance.compiler_extension.to_dict()
+        table = dict(settings.tioj_instance.compiler_extension)
         wanted = table.get(extension.lower())
         if wanted is None:
             helper.throw_error(f'No compiler is configured for the extension ".{extension}" in tioj_instance_settings.toml/tioj_instance.compiler_extension, name one with --compiler. Available: {available}.')
         origin = f'the extension ".{extension}"'
     else:
-        wanted = settings.tioj_instance.compiler_alias.to_dict().get(compiler.lower(), compiler)
+        wanted = dict(settings.tioj_instance.compiler_alias).get(compiler.lower(), compiler)
         origin = f'--compiler {compiler}'
 
     for name, description, id in compilers:
