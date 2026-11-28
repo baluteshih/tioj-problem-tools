@@ -45,7 +45,7 @@ def upload_testdata(problem, problem_id, tioj, settings):
             int(float(problem.metadata["output_limit"]) * 1024)
         )
 
-        response = tioj.submit_form(
+        tioj.submit_form(
             settings.endpoints.create_testdata % problem_id, data=data, files=files
         )
 

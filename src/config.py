@@ -1,5 +1,6 @@
-from dynaconf import Dynaconf
 import os
+
+from dynaconf import Dynaconf
 
 import src.env as env
 

@@ -1,15 +1,12 @@
-import typer
-import json
-import os
-from dynaconf import Dynaconf
 from pathlib import Path
 
+import typer
+
 import src.helper as helper
-from src.session import open_session
-from src.config import settings
 import src.problem_handler as problem_handler
-from src.submit import get_compilers
-from src.submit import submit_submission
+from src.config import settings
+from src.session import open_session
+from src.submit import get_compilers, submit_submission
 
 app = typer.Typer()
 
@@ -30,9 +27,9 @@ def isadmin():
     """
     tioj = open_session()
     if tioj.isadmin():
-        helper.throw_info(f"You have admin permission!")
+        helper.throw_info("You have admin permission!")
     else:
-        helper.throw_info(f"You don't have admin permission!")
+        helper.throw_info("You don't have admin permission!")
 
 
 @app.command()

@@ -1,5 +1,5 @@
-from os.path import basename
 import glob
+from os.path import basename
 
 import src.helper as helper
 
@@ -18,7 +18,7 @@ Return value: None.
 
 def verify_sample(problem, settings):
 
-    helper.throw_status(f"Parsing sample testcases...")
+    helper.throw_status("Parsing sample testcases...")
 
     use_public_sample = problem.metadata.get(
         "use_public_sample", problem.metadata.get("has_grader", False)

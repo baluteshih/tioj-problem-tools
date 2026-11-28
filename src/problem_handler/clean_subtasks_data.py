@@ -1,4 +1,5 @@
 import re
+
 import src.helper as helper
 
 """
@@ -20,7 +21,10 @@ def clean_subtasks_data(problem_id, tioj, settings):
     )
 
     for column in form_data:
-        if re.match(settings.tioj_instance.subtasks_data_destroy_regex, column) != None:
+        if (
+            re.match(settings.tioj_instance.subtasks_data_destroy_regex, column)
+            is not None
+        ):
             data[column] = 1
 
-    response = tioj.submit_form(settings.endpoints.edit_problem % problem_id, data=data)
+    tioj.submit_form(settings.endpoints.edit_problem % problem_id, data=data)

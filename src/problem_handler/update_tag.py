@@ -88,7 +88,7 @@ def update_tag(
         )
         return
 
-    response = tioj.submit_form(
+    tioj.submit_form(
         settings.endpoints.edit_problem % problem_id, data={field: ",".join(result)}
     )
 
