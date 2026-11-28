@@ -123,11 +123,17 @@ python -m pytest
 python -m pytest --cov=src --cov=tioj --cov-report=term-missing
 ```
 
-Ruff may report existing style issues until the planned formatting and refactoring work is
-complete. Do not run a repository-wide automatic fix as part of an unrelated change.
-Tests should use temporary configuration or mocked HTTP interactions rather than a real TIOJ
-account. The application is still run from the source checkout; installing the package as a
-standalone CLI is planned for a later phase.
+Tests use example settings, temporary TPS problem directories, static HTML fixtures, and
+mocked HTTP interactions. No TIOJ account or local configuration is required. The test suite
+blocks live requests through `requests.Session` to avoid accidental changes to an instance.
+
+GitHub Actions runs the test suite and produces coverage reports on Python 3.11 and 3.14 for
+pull requests and pushes to `main`. New test code must pass Ruff lint and formatting checks.
+Application-wide Ruff checks are advisory until the planned formatting and refactoring work
+is complete. Coverage is reported without a minimum threshold for now.
+
+The application is still run from the source checkout; installing the package as a standalone
+CLI is planned for a later phase.
 
 ## Todolist
 
