@@ -4,10 +4,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from src.problem_handler.Problem import Problem
 from src.problem_handler.create_empty_problem import create_empty_problem
 from src.problem_handler.edit_problem import edit_problem
 from src.problem_handler.init_problem import init_problem
+from src.problem_handler.Problem import Problem
 from src.problem_handler.update_tag import parse_tags, update_tag
 
 

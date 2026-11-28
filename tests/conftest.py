@@ -9,7 +9,6 @@ import pytest
 import requests
 from dynaconf import Dynaconf
 
-
 EXAMPLE = Path(__file__).resolve().parents[1] / "configs.example"
 
 

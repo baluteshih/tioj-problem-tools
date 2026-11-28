@@ -6,7 +6,6 @@ import pytest
 
 import src.submit as submit
 
-
 HTML = Path(__file__).parent / "fixtures" / "html"
 COMPILERS = [("c++17", "c++17/GNU C++", "17"), ("python3", "python3/Python 3", "93")]
 

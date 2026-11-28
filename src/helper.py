@@ -1,7 +1,8 @@
-from rich import print
 import json
 import os
 from pathlib import Path
+
+from rich import print
 
 import src.env as env
 

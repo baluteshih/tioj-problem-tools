@@ -28,7 +28,7 @@ def upload_sample(problem, problem_id, tioj, settings):
             name + settings.path.output_suffix
         )
 
-    response = tioj.submit_form(settings.endpoints.edit_problem % problem_id, data=data)
+    tioj.submit_form(settings.endpoints.edit_problem % problem_id, data=data)
 
     helper.throw_info(
         f"Completed upload the sample of problem [bold]{problem.metadata['code']}[/bold] to TIOJ problem {problem_id}."

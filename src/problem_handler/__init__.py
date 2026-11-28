@@ -1,6 +1,6 @@
-from os.path import join, basename, dirname
 from glob import glob
 from importlib import import_module
+from os.path import basename, dirname, join
 
 # get all *.py filenames in __file__'s folder that are not __file__.
 files = [

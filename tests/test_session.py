@@ -8,7 +8,6 @@ import requests
 import src.session as session_module
 from src.tioj_interactor import TIOJ_Session
 
-
 HTML = Path(__file__).parent / "fixtures" / "html"
 
 

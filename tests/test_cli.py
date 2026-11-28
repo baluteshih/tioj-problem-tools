@@ -6,7 +6,6 @@ from typer.testing import CliRunner
 
 import tioj
 
-
 HANDLERS = {
     "metadata": "edit_problem",
     "sample": "upload_sample",
