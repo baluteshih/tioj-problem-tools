@@ -128,9 +128,8 @@ mocked HTTP interactions. No TIOJ account or local configuration is required. Th
 blocks live requests through `requests.Session` to avoid accidental changes to an instance.
 
 GitHub Actions runs the test suite and produces coverage reports on Python 3.11 and 3.14 for
-pull requests and pushes to `main`. New test code must pass Ruff lint and formatting checks.
-Application-wide Ruff checks are advisory until the planned formatting and refactoring work
-is complete. Coverage is reported without a minimum threshold for now.
+pull requests and pushes to `main`. All Python source and test code must pass Ruff lint and
+formatting checks. Coverage is reported without a minimum threshold for now.
 
 The application is still run from the source checkout; installing the package as a standalone
 CLI is planned for a later phase.
