@@ -10,7 +10,7 @@ import src.helper as helper
 # verdict, in seconds.
 POLL_INTERVAL = 2
 
-'''
+"""
 Requirement: Logged in.
 
 Description: Read the compilers a TIOJ problem accepts off its submission form. TIOJ keeps a
@@ -23,30 +23,39 @@ Description: Read the compilers a TIOJ problem accepts off its submission form. 
              does not offer them there in the first place.
 
 Return value: A list of (name, description, id), in the order TIOJ lists them.
-'''
+"""
+
+
 def get_compilers(problem_id, tioj, settings):
     page = tioj.get(settings.endpoints.submit_problem % problem_id)
-    soup = BeautifulSoup(page.text, 'html.parser')
+    soup = BeautifulSoup(page.text, "html.parser")
 
-    select = soup.find('select', {'name': settings.tioj_instance.submission_compiler_id})
+    select = soup.find(
+        "select", {"name": settings.tioj_instance.submission_compiler_id}
+    )
     if select is None:
-        helper.throw_error(f'Cannot find the field {settings.tioj_instance.submission_compiler_id} on the submission form of TIOJ problem {problem_id}.')
+        helper.throw_error(
+            f"Cannot find the field {settings.tioj_instance.submission_compiler_id} on the submission form of TIOJ problem {problem_id}."
+        )
 
     compilers = []
-    for option in select.find_all('option'):
-        value = option.get('value')
+    for option in select.find_all("option"):
+        value = option.get("value")
         if value is None:
             continue
         description = option.text.strip()
-        name = description.split('/')[0].strip()
+        name = description.split("/")[0].strip()
         compilers.append((name if name else description, description, value))
 
     if not compilers:
-        helper.throw_error(f'TIOJ problem {problem_id} offers no compiler to submit with.')
+        helper.throw_error(
+            f"TIOJ problem {problem_id} offers no compiler to submit with."
+        )
 
     return compilers
 
-'''
+
+"""
 Requirement: None.
 
 Description: Work out which of the compilers of a problem to submit with. A name given on the
@@ -57,30 +66,41 @@ Description: Work out which of the compilers of a problem to submit with. A name
              fallback to some default.
 
 Return value: The tuple (name, id).
-'''
+"""
+
+
 def resolve_compiler(compiler, path, compilers, settings):
-    available = ', '.join(name for name, _, _ in compilers)
+    available = ", ".join(name for name, _, _ in compilers)
 
     if compiler is None:
-        extension = os.path.splitext(path)[1].lstrip('.').lower()
+        extension = os.path.splitext(path)[1].lstrip(".").lower()
         if not extension:
-            helper.throw_error(f'{path} has no extension to take a compiler from, name one with --compiler. Available: {available}.')
+            helper.throw_error(
+                f"{path} has no extension to take a compiler from, name one with --compiler. Available: {available}."
+            )
         table = dict(settings.tioj_instance.compiler_extension)
         wanted = table.get(extension.lower())
         if wanted is None:
-            helper.throw_error(f'No compiler is configured for the extension ".{extension}" in tioj_instance_settings.toml/tioj_instance.compiler_extension, name one with --compiler. Available: {available}.')
+            helper.throw_error(
+                f'No compiler is configured for the extension ".{extension}" in tioj_instance_settings.toml/tioj_instance.compiler_extension, name one with --compiler. Available: {available}.'
+            )
         origin = f'the extension ".{extension}"'
     else:
-        wanted = dict(settings.tioj_instance.compiler_alias).get(compiler.lower(), compiler)
-        origin = f'--compiler {compiler}'
+        wanted = dict(settings.tioj_instance.compiler_alias).get(
+            compiler.lower(), compiler
+        )
+        origin = f"--compiler {compiler}"
 
     for name, description, id in compilers:
         if wanted.lower() in (name.lower(), description.lower()):
             return name, id
 
-    helper.throw_error(f'{origin} asks for the compiler "{wanted}", which TIOJ does not offer here. Available: {available}.')
+    helper.throw_error(
+        f'{origin} asks for the compiler "{wanted}", which TIOJ does not offer here. Available: {available}.'
+    )
 
-'''
+
+"""
 Requirement: Logged in.
 
 Description: Read the verdict of a submission off its own page. While TIOJ is still judging it
@@ -89,21 +109,30 @@ Description: Read the verdict of a submission off its own page. While TIOJ is st
              finished submission from one that merely reads as waiting.
 
 Return value: The tuple (verdict, score, waiting).
-'''
+"""
+
+
 def get_verdict(submission_id, tioj, settings):
     page = tioj.get(settings.endpoints.submission % submission_id)
-    soup = BeautifulSoup(page.text, 'html.parser')
+    soup = BeautifulSoup(page.text, "html.parser")
 
     verdict = soup.find(id=settings.tioj_instance.submission_page.verdict)
     if verdict is None:
-        helper.throw_error(f'Cannot find the element #{settings.tioj_instance.submission_page.verdict} on the page of submission {submission_id}.')
+        helper.throw_error(
+            f"Cannot find the element #{settings.tioj_instance.submission_page.verdict} on the page of submission {submission_id}."
+        )
 
     score = soup.find(id=settings.tioj_instance.submission_page.score)
     waiting = soup.find(id=settings.tioj_instance.submission_page.waiting) is not None
 
-    return verdict.text.strip(), score.text.strip() if score is not None else '', waiting
+    return (
+        verdict.text.strip(),
+        score.text.strip() if score is not None else "",
+        waiting,
+    )
 
-'''
+
+"""
 Requirement: Logged in.
 
 Description: Read the largest time a submission spent on one testcase off its page. This is not
@@ -117,14 +146,18 @@ Description: Read the largest time a submission spent on one testcase off its pa
 
 Return value: The largest time in milliseconds, or None when the page carries no testcase
               times, which is how a submission that never ran looks.
-'''
+"""
+
+
 def get_max_time(submission_id, tioj, settings):
     page = tioj.get(settings.endpoints.submission % submission_id)
-    soup = BeautifulSoup(page.text, 'html.parser')
+    soup = BeautifulSoup(page.text, "html.parser")
 
     times = []
-    for cell in soup.find_all(id=re.compile(settings.tioj_instance.submission_page.testdata_time_regex)):
-        text = ''.join(cell.find_all(string=True, recursive=False)).strip()
+    for cell in soup.find_all(
+        id=re.compile(settings.tioj_instance.submission_page.testdata_time_regex)
+    ):
+        text = "".join(cell.find_all(string=True, recursive=False)).strip()
         try:
             times.append(float(text))
         except ValueError:
@@ -132,7 +165,8 @@ def get_max_time(submission_id, tioj, settings):
 
     return max(times) if times else None
 
-'''
+
+"""
 Requirement: Logged in.
 
 Description: Wait for a submission to be judged, reporting the verdict whenever it changes so
@@ -140,10 +174,12 @@ Description: Wait for a submission to be judged, reporting the verdict whenever 
              long as it takes.
 
 Return value: The tuple (verdict, score).
-'''
+"""
+
+
 def wait_for_verdict(submission_id, tioj, settings, timeout):
     if timeout < 0:
-        helper.throw_error('--wait-timeout must be non-negative.')
+        helper.throw_error("--wait-timeout must be non-negative.")
     deadline = time.monotonic() + timeout if timeout > 0 else None
     reported = None
 
@@ -154,67 +190,96 @@ def wait_for_verdict(submission_id, tioj, settings, timeout):
             return verdict, score
 
         if verdict != reported:
-            helper.throw_status(f'Submission {submission_id}: {verdict}...')
+            helper.throw_status(f"Submission {submission_id}: {verdict}...")
             reported = verdict
 
         sleep_time = POLL_INTERVAL
         if deadline is not None:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                helper.throw_error(f'Submission {submission_id} is still "{verdict}" after {timeout} seconds, giving up waiting for it.')
+                helper.throw_error(
+                    f'Submission {submission_id} is still "{verdict}" after {timeout} seconds, giving up waiting for it.'
+                )
             sleep_time = min(POLL_INTERVAL, remaining)
 
         time.sleep(sleep_time)
 
-'''
+
+"""
 Requirement: Logged in.
 
 Description: Submit local program to problem "probem_id".
 
 Return value: None.
-'''
-def submit_submission(problem_id, path, compiler, replace, tioj, settings, wait=False, wait_timeout=0, max_time=False):
+"""
+
+
+def submit_submission(
+    problem_id,
+    path,
+    compiler,
+    replace,
+    tioj,
+    settings,
+    wait=False,
+    wait_timeout=0,
+    max_time=False,
+):
     if not problem_id.isdigit():
-        helper.throw_error('problem_id must be digits')
+        helper.throw_error("problem_id must be digits")
     problem_id = str(int(problem_id))
 
     if not os.path.isfile(path):
-        helper.throw_error(f'Cannot find the program source {path}.')
+        helper.throw_error(f"Cannot find the program source {path}.")
 
-    name, compiler_id = resolve_compiler(compiler, path, get_compilers(problem_id, tioj, settings), settings)
+    name, compiler_id = resolve_compiler(
+        compiler, path, get_compilers(problem_id, tioj, settings), settings
+    )
 
-    helper.throw_status(f"Submit to TIOJ problem {problem_id} from {path} (compiler: {name})...")
+    helper.throw_status(
+        f"Submit to TIOJ problem {problem_id} from {path} (compiler: {name})..."
+    )
 
     code = helper.read_file(path)
     for pattern, string in replace:
-        code = code.replace(pattern, string) 
+        code = code.replace(pattern, string)
 
     data = {
         settings.tioj_instance.submission_compiler_id: str(compiler_id),
         settings.tioj_instance.submission_code: code,
-        settings.tioj_instance.submission_file: ('', None, 'application/octet-stream')
+        settings.tioj_instance.submission_file: ("", None, "application/octet-stream"),
     }
 
-    response = tioj.submit_form(settings.endpoints.submit_problem % problem_id, data=data, multipart=True)
+    response = tioj.submit_form(
+        settings.endpoints.submit_problem % problem_id, data=data, multipart=True
+    )
 
     # A submission TIOJ refuses is answered with the form again rather than with an error
     # status, so the status code says nothing. What does say something is where we ended up:
     # an accepted submission redirects to its own page, whose last path segment is its id.
-    submission_id = response.url.rstrip('/').split('/')[-1]
+    submission_id = response.url.rstrip("/").split("/")[-1]
     if not submission_id.isdigit():
-        helper.throw_error(f'TIOJ did not accept the submission and answered with {response.url}.')
+        helper.throw_error(
+            f"TIOJ did not accept the submission and answered with {response.url}."
+        )
 
-    helper.throw_info(f"Completed submit the {path} to TIOJ problem {problem_id}: {response.url}")
+    helper.throw_info(
+        f"Completed submit the {path} to TIOJ problem {problem_id}: {response.url}"
+    )
 
     if wait:
         verdict, score = wait_for_verdict(submission_id, tioj, settings, wait_timeout)
-        report = f'Submission {submission_id}: [bold]{verdict}[/bold]' + (f' ({score})' if score else '')
+        report = f"Submission {submission_id}: [bold]{verdict}[/bold]" + (
+            f" ({score})" if score else ""
+        )
 
         if max_time:
             largest = get_max_time(submission_id, tioj, settings)
             if largest is None:
-                helper.throw_warning(f'Submission {submission_id} has no testcase times to take the largest of.')
+                helper.throw_warning(
+                    f"Submission {submission_id} has no testcase times to take the largest of."
+                )
             else:
-                report += f', at most {largest:g} ms on a testcase'
+                report += f", at most {largest:g} ms on a testcase"
 
         helper.throw_info(report)
