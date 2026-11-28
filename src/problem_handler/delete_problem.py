@@ -22,12 +22,12 @@ def delete_problem(problem_id, tioj, settings):
 
     data = {}
 
-    for prop in settings.tioj_instance.auto_upload.__dict__['_box_config']['__safe_keys']:
-        data[eval(f'settings.tioj_instance.auto_upload.{prop}')] = ''
+    for prop in settings.tioj_instance.auto_upload:
+        data[settings.tioj_instance.auto_upload[prop]] = ''
 
-    for prop in settings.tioj_instance.auto_parse.__dict__['_box_config']['__safe_keys']:
+    for prop in settings.tioj_instance.auto_parse:
         if prop in settings.tioj_instance.empty_value:
-            data[eval(f'settings.tioj_instance.auto_parse.{prop}')] = str(eval(f'settings.tioj_instance.empty_value.{prop}'))
+            data[settings.tioj_instance.auto_parse[prop]] = str(settings.tioj_instance.empty_value[prop])
         else:
             helper.throw_warning(f'Cannot match {prop} from tioj_instance.auto_parse with tioj_instance.empty_value.')
 

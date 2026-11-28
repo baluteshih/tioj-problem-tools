@@ -33,15 +33,15 @@ def edit_problem(problem, problem_id, tioj, settings, clear_missing_statements=F
     
     data = {}
     
-    for prop in settings.tioj_instance.auto_upload.__dict__['_box_config']['__safe_keys']:
-        if prop in settings.path.auto_upload.__dict__['_box_config']['__safe_keys']:
-            add_statement(data, eval(f'settings.tioj_instance.auto_upload.{prop}'), problem.full_path(eval(f'settings.path.auto_upload.{prop}')), f'Found {prop}!', problem_id, problem, clear_missing_statements)
+    for prop in settings.tioj_instance.auto_upload:
+        if prop in settings.path.auto_upload:
+            add_statement(data, settings.tioj_instance.auto_upload[prop], problem.full_path(settings.path.auto_upload[prop]), f'Found {prop}!', problem_id, problem, clear_missing_statements)
         else:
             helper.throw_warning(f'Cannot match {prop} from tioj_instance.auto_upload with path.auto_upload.')
    
-    for prop in settings.tioj_instance.auto_parse.__dict__['_box_config']['__safe_keys']:
+    for prop in settings.tioj_instance.auto_parse:
         if prop in problem.metadata:
-            data[eval(f'settings.tioj_instance.auto_parse.{prop}')] = problem.metadata[prop]
+            data[settings.tioj_instance.auto_parse[prop]] = problem.metadata[prop]
 
     response = tioj.submit_form(settings.endpoints.edit_problem % problem_id, data=data)
     

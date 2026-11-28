@@ -44,9 +44,9 @@ def update_tag(problem_id, tags, tioj, settings, remove=False, clear=False, solu
     problem_id = str(int(problem_id))
 
     attribute = TAG_ATTRIBUTES[bool(solution)]
-    if attribute not in settings.tioj_instance.auto_parse.__dict__['_box_config']['__safe_keys']:
+    if attribute not in settings.tioj_instance.auto_parse:
         helper.throw_error(f'Cannot find attribute {attribute} in tioj_instance_settings.toml/tioj_instance.auto_parse.')
-    field = eval(f'settings.tioj_instance.auto_parse.{attribute}')
+    field = settings.tioj_instance.auto_parse[attribute]
 
     helper.throw_status(f'Updating the {attribute} of TIOJ problem {problem_id}...')
 
