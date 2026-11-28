@@ -1,7 +1,9 @@
-'''
+"""
 source: https://github.com/ioi-2017/tps
-'''
+"""
+
 import src.helper as helper
+
 
 class DataVisitor:
     def __init__(self):
@@ -19,11 +21,13 @@ class DataVisitor:
     def on_subtask(self, subtask_name, line_number):
         pass
 
+
 class DataParseError(Exception):
     def __init__(self, line_number, message):
         self.line_number = line_number
         self.message = message
         super().__init__(message)
+
 
 class MappingVisitor(DataVisitor):
     def __init__(self):
@@ -45,13 +49,25 @@ class MappingVisitor(DataVisitor):
 
     def print_mapping(self):
         for subtask in self.subtasks:
-            print(subtask + ':', sorted(list(self.tests_map[subtask])))
+            print(subtask + ":", sorted(list(self.tests_map[subtask])))
 
-def get_test_name(task_data, testset_name, testset_index, subtask_index, test_index, test_offset, gen_line): #pylint: disable=too-many-arguments
-    #pylint: disable=unused-argument
-    if task_data['type'] == "OutputOnly":
+
+def get_test_name(
+    task_data,
+    testset_name,
+    testset_index,
+    subtask_index,
+    test_index,
+    test_offset,
+    gen_line,
+):  # pylint: disable=too-many-arguments
+    # pylint: disable=unused-argument
+    if task_data["type"] == "OutputOnly":
         return "%02d" % test_index
-    return (testset_name if subtask_index < 0 else str(subtask_index)) + "-%02d" % test_offset
+    return (
+        testset_name if subtask_index < 0 else str(subtask_index)
+    ) + "-%02d" % test_offset
+
 
 def parse_data_or_throw(gen_data, task_data, visitor):
     # pylint: disable=too-many-locals
@@ -70,7 +86,7 @@ def parse_data_or_throw(gen_data, task_data, visitor):
     defined_testsets = set()
 
     for line0 in gen_data:
-        line = line0.strip('\n')
+        line = line0.strip("\n")
         line_number += 1
 
         if len(line.strip()) == 0 or line.strip().startswith("#"):
@@ -98,7 +114,9 @@ def parse_data_or_throw(gen_data, task_data, visitor):
 
                 for included_testset in args:
                     if included_testset not in defined_testsets:
-                        raise DataParseError(line_number, "Undefined testset %s" % included_testset)
+                        raise DataParseError(
+                            line_number, "Undefined testset %s" % included_testset
+                        )
                     visitor.on_include(testset_name, included_testset, line_number)
             else:
                 raise DataParseError(line_number, "Unknown command %s" % command)
@@ -121,6 +139,7 @@ def parse_data_or_throw(gen_data, task_data, visitor):
             test_index += 1
             test_offset += 1
 
+
 def parse_data(gen_data, task_data, visitor):
     """
     gen_data: list of lines in a gen/data file
@@ -130,7 +149,10 @@ def parse_data(gen_data, task_data, visitor):
     try:
         parse_data_or_throw(gen_data, task_data, visitor)
     except DataParseError as e:
-        helper.throw_error("gen_file: Error on line #%d: %s\n" % (e.line_number, e.message))
+        helper.throw_error(
+            "gen_file: Error on line #%d: %s\n" % (e.line_number, e.message)
+        )
+
 
 def get_data_mapping(problem):
     mapping_visitor = MappingVisitor()
