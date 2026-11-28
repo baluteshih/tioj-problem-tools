@@ -45,15 +45,7 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: python -m pip install -e '.[dev]'
-      - name: Require clean test code
-        run: |
-          ruff check tests
-          ruff format --check tests
-      # The application still has known lint and formatting debt. These checks
-      # become required after the separate formatting/refactoring phase.
-      - name: Report application lint issues
-        continue-on-error: true
-        run: ruff check src tioj.py --statistics
-      - name: Report application formatting issues
-        continue-on-error: true
-        run: ruff format --check src tioj.py --quiet
+      - name: Ruff lint
+        run: ruff check .
+      - name: Ruff format
+        run: ruff format --check .
