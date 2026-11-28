@@ -4,7 +4,7 @@ from unittest.mock import Mock
 import pytest
 from typer.testing import CliRunner
 
-import tioj
+from tioj_problem_tools import cli as tioj
 
 HANDLERS = {
     "metadata": "edit_problem",
@@ -91,7 +91,7 @@ def test_verify_problem_cli(monkeypatch, settings, problem_dir):
 
 
 def test_application_error_is_rendered_and_session_is_closed(monkeypatch):
-    from src.exceptions import TIOJError
+    from tioj_problem_tools.exceptions import TIOJError
 
     login = Mock()
     login.return_value.whoami.side_effect = TIOJError("expected failure", exit_code=3)

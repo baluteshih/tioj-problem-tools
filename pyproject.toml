@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "tioj-problem-tools"
 dynamic = ["version"]
 description = "Tools for preparing TPS-format problems for TIOJ"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "beautifulsoup4",
@@ -22,21 +24,31 @@ dependencies = [
     "typer>=0.16.0",
 ]
 
+[project.urls]
+Repository = "https://github.com/baluteshih/tioj-problem-tools"
+Issues = "https://github.com/baluteshih/tioj-problem-tools/issues"
+
 [project.optional-dependencies]
 dev = [
+    "build>=1",
     "pytest>=8",
     "pytest-cov>=7",
     "ruff==0.17.6",
 ]
 
-[tool.setuptools]
-py-modules = ["tioj"]
+[project.scripts]
+tioj = "tioj_problem_tools.cli:app"
 
 [tool.setuptools.packages.find]
-include = ["src", "src.*"]
+where = ["src"]
+include = ["tioj_problem_tools", "tioj_problem_tools.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+tioj_problem_tools = ["resources/configs.example/*.toml", "resources/configs.example/*.schema", "resources/files/*.h"]
 
 [tool.setuptools.dynamic]
-version = { attr = "src.__version__" }
+version = { attr = "tioj_problem_tools.__version__" }
 
 [tool.ruff]
 target-version = "py311"
@@ -47,7 +59,7 @@ select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["src"]
 
 [tool.coverage.run]
 patch = ["subprocess"]

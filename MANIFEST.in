@@ -1,0 +1,3 @@
+include tioj.py requirement.txt
+include scripts/smoke_wheel.py
+recursive-include tests/fixtures *.html

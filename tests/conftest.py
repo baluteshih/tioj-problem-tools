@@ -9,7 +9,10 @@ import pytest
 import requests
 from dynaconf import Dynaconf
 
-EXAMPLE = Path(__file__).resolve().parents[1] / "configs.example"
+EXAMPLE = (
+    Path(__file__).resolve().parents[1]
+    / "src/tioj_problem_tools/resources/configs.example"
+)
 
 
 @pytest.fixture(autouse=True)
