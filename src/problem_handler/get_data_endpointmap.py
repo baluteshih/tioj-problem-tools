@@ -1,15 +1,22 @@
+from __future__ import annotations
+
 from bs4 import BeautifulSoup
+from dynaconf import Dynaconf
 
-"""
-Requirement: Admin permission.
-
-Description: Parse a TIOJ problem's testcase list. Collect all the edit endpoint for each testcase (use the file name for identification).
-
-Return value: A dictionary with the testcase file name as key, the edit endpoint string array as value.
-"""
+from src.tioj_interactor import TIOJSession
 
 
-def get_data_endpointmap(problem_id, tioj, settings):
+def get_data_endpointmap(
+    problem_id: str, tioj: TIOJSession, settings: Dynaconf
+) -> dict[str, list[str]]:
+    """Parse a TIOJ problem's testcase list. Collect all the edit endpoint for each
+    testcase (use the file name for identification).
+
+    Returns: A dictionary with the testcase file name as key, the edit endpoint
+    string array as value.
+
+    Requires admin permission.
+    """
     page = tioj.get(settings.endpoints.testdata_list % problem_id)
     soup = BeautifulSoup(page.text, "html.parser")
     trs = soup.find_all("tr")

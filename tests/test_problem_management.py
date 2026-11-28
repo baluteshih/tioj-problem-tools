@@ -4,10 +4,11 @@ from unittest.mock import Mock
 
 import pytest
 
+from src.exceptions import TIOJError
 from src.problem_handler.create_empty_problem import create_empty_problem
 from src.problem_handler.edit_problem import edit_problem
 from src.problem_handler.init_problem import init_problem
-from src.problem_handler.Problem import Problem
+from src.problem_handler.problem import Problem
 from src.problem_handler.update_tag import parse_tags, update_tag
 
 
@@ -122,6 +123,7 @@ def test_upload_testdata(monkeypatch, problem_dir, tioj_client, settings):
     problem = Problem(problem_dir, settings)
     problem.metadata.update(time_limit=1.5, memory_limit=128, rss_limit=32)
     uploaded = []
+    handles = []
 
     def submit(endpoint, data, files):
         assert endpoint == "problems/42/testdata/new"
@@ -132,14 +134,13 @@ def test_upload_testdata(monkeypatch, problem_dir, tioj_client, settings):
             "testdatum[output_limit]": "65536",
         }
         uploaded.append(tuple(file.read() for file in files.values()))
-        # The test owns the fake transport and closes the handles it receives.
-        for file in files.values():
-            file.close()
+        handles.extend(files.values())
 
     tioj_client.submit_form.side_effect = submit
     module.upload_testdata(problem, "42", tioj_client, settings)
     clean.assert_called_once_with("42", tioj_client, settings)
     assert uploaded == [(b"1 1\n", b"2\n"), (b"2 2\n", b"4\n")]
+    assert all(handle.closed for handle in handles)
 
 
 def test_update_testcase_metadata_only(monkeypatch, problem_dir, tioj_client, settings):
@@ -229,7 +230,7 @@ def test_update_metadata(tioj_client, settings):
 def test_update_unknown_metadata_never_writes(tioj_client, settings):
     from src.problem_handler.update_metadata import update_metadata
 
-    with pytest.raises(SystemExit):
+    with pytest.raises(TIOJError):
         update_metadata("42", "unknown", "value", tioj_client, settings)
     tioj_client.submit_form.assert_not_called()
 
@@ -291,3 +292,49 @@ def test_upload_checker_and_grader(problem_dir, tioj_client, settings):
         "problem[interlib]": "// local test header\n",
         "problem[interlib_impl]": "// local test header\n",
     }
+
+
+def test_update_testcase_reopens_input_for_each_endpoint(
+    monkeypatch, problem_dir, tioj_client, settings
+):
+    module = importlib.import_module("src.problem_handler.update_testcase")
+    monkeypatch.setattr(
+        module,
+        "get_data_endpointmap",
+        Mock(return_value={"0-01": ["first", "second"], "1-01": ["third"]}),
+    )
+    problem = Problem(problem_dir, settings)
+    calls = []
+    handles = []
+
+    def submit(endpoint, data, deldata, files):
+        calls.append((endpoint, tuple(handle.read() for handle in files.values())))
+        handles.extend(files.values())
+
+    tioj_client.submit_form.side_effect = submit
+    module.update_testcase(problem, "42", tioj_client, settings)
+    assert calls == [
+        ("first", (b"1 1\n", b"2\n")),
+        ("second", (b"1 1\n", b"2\n")),
+        ("third", (b"2 2\n", b"4\n")),
+    ]
+    assert all(handle.closed for handle in handles)
+
+
+def test_upload_closes_files_after_request_failure(
+    monkeypatch, problem_dir, tioj_client, settings
+):
+    module = importlib.import_module("src.problem_handler.upload_testdata")
+    monkeypatch.setattr(module, "clean_testdata", Mock())
+    problem = Problem(problem_dir, settings)
+    handles = []
+
+    def submit(endpoint, data, files):
+        handles.extend(files.values())
+        raise TIOJError("request failed")
+
+    tioj_client.submit_form.side_effect = submit
+    with pytest.raises(TIOJError, match="request failed"):
+        module.upload_testdata(problem, "42", tioj_client, settings)
+    assert len(handles) == 2
+    assert all(handle.closed for handle in handles)

@@ -1,11 +1,20 @@
+from __future__ import annotations
+
 import re
 from os.path import isfile
+from typing import TYPE_CHECKING, Any
+
+from dynaconf import Dynaconf
 
 import src.helper as helper
+from src.tioj_interactor import TIOJSession
+
+if TYPE_CHECKING:
+    from src.problem_handler.problem import Problem
 
 
 # Replace the statement content to fit TIOJ's features.
-def statement_filter(content, problem_id, problem, path):
+def statement_filter(content: str, problem_id: str, problem: Problem, path: str) -> str:
     if re.match(r".*\.md$", path):
         content = content.replace("^", "^ ")
     content = content.replace(
@@ -17,7 +26,15 @@ def statement_filter(content, problem_id, problem, path):
 # Add a statement file into the form's data. A missing file is left out of the form, which leaves
 # whatever TIOJ already holds in that field alone; with clear_missing it is uploaded as an empty
 # string instead, so that the tps directory always overwrites TIOJ.
-def add_statement(data, name, path, found_msg, problem_id, problem, clear_missing):
+def add_statement(
+    data: dict[str, Any],
+    name: str,
+    path: str,
+    found_msg: str,
+    problem_id: str,
+    problem: Problem,
+    clear_missing: bool,
+) -> None:
     if isfile(path):
         helper.throw_status(found_msg)
         data[name] = statement_filter(helper.read_file(path), problem_id, problem, path)
@@ -28,16 +45,19 @@ def add_statement(data, name, path, found_msg, problem_id, problem, clear_missin
         data[name] = ""
 
 
-"""
-Requirement: Admin permission.
+def edit_problem(
+    problem: Problem,
+    problem_id: str,
+    tioj: TIOJSession,
+    settings: Dynaconf,
+    clear_missing_statements: bool = False,
+) -> None:
+    """Parse problem.json and the statements. Upload them to a TIOJ problem.
 
-Description: Parse problem.json and the statements. Upload them to a TIOJ problem.
+    Returns: None
 
-Return value: None
-"""
-
-
-def edit_problem(problem, problem_id, tioj, settings, clear_missing_statements=False):
+    Requires admin permission.
+    """
     helper.throw_status(
         f"Editing the metadata of problem [bold]{problem.metadata['code']}[/bold] on TIOJ problem {problem_id}..."
     )

@@ -1,4 +1,7 @@
 import os
+from typing import Any
+
+from dynaconf import Dynaconf
 
 from src import helper
 from src.problem_handler.verify_metadata import verify_metadata
@@ -6,16 +9,24 @@ from src.problem_handler.verify_sample import verify_sample
 from src.problem_handler.verify_solutions import verify_solutions
 from src.problem_handler.verify_subtasks import verify_subtasks
 from src.problem_handler.verify_testdata import verify_testdata
-
-"""
-An object parse the data in a regular tps directory with verification.
-
-Always print error and terminate when an unexpected error happen.
-"""
+from src.tps_parser import MappingVisitor
 
 
 class Problem:
-    def __init__(self, tps_directory, settings):
+    """A verified TPS problem directory and its parsed data."""
+
+    metadata: dict[str, Any]
+    solutions: dict[str, Any]
+    subtasks: dict[str, Any]
+    samples: list[str]
+    testdata: list[str]
+    model_solution: str
+    gen_file: list[str]
+    mapping: MappingVisitor
+
+    def __init__(
+        self, tps_directory: str | os.PathLike[str], settings: Dynaconf
+    ) -> None:
         self.tps_directory = tps_directory
 
         verify_metadata(self, settings)
@@ -28,5 +39,5 @@ class Problem:
             f"Verification done! (problem code: [bold]{self.metadata['code']}[/bold])"
         )
 
-    def full_path(self, path):
+    def full_path(self, path: str) -> str:
         return os.path.join(self.tps_directory, path)

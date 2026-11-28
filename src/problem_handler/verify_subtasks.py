@@ -1,19 +1,23 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import jsonschema
+from dynaconf import Dynaconf
 from jsonschema import validate
 
 import src.helper as helper
 from src.tps_parser import get_data_mapping
 
-"""
-Requirement: None.
-
-Description: Parse and verify subtasks.json and gen/data of a tps problem, storing them in the problem structure, and generate the mapping from subtasks to testcases.
-
-Return value: None.
-"""
+if TYPE_CHECKING:
+    from src.problem_handler.problem import Problem
 
 
-def verify_subtasks(problem, settings):
+def verify_subtasks(problem: Problem, settings: Dynaconf) -> None:
+    """Parse and verify subtasks.json and gen/data of a tps problem, storing them
+    in the problem structure, and generate the mapping from subtasks to
+    testcases.
+    """
     helper.throw_status("Parsing subtasks.json...")
 
     problem.subtasks = helper.read_json(problem.full_path(settings.path.subtasks))

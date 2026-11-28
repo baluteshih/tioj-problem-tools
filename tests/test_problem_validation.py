@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from src.problem_handler.Problem import Problem
+from src.exceptions import TIOJError
+from src.problem_handler.problem import Problem
 from src.problem_handler.verify_metadata import verify_metadata
 from src.problem_handler.verify_sample import verify_sample
 from src.problem_handler.verify_solutions import verify_solutions
@@ -37,9 +38,9 @@ def test_complete_problem(problem_dir, settings):
 )
 def test_invalid_metadata_is_rejected(problem_dir, problem, settings, metadata):
     (problem_dir / "problem.json").write_text(json.dumps(metadata))
-    with pytest.raises(SystemExit) as exc:
+    with pytest.raises(TIOJError) as exc:
         verify_metadata(problem, settings)
-    assert exc.value.code == 1
+    assert exc.value.exit_code == 1
 
 
 @pytest.mark.parametrize(
@@ -94,9 +95,9 @@ def test_custom_sample_path(problem_dir, problem, settings):
 def test_unpaired_data_is_rejected(problem_dir, problem, settings, suffix, verify):
     problem.metadata = {}
     (problem_dir / f"tests/0-01{suffix}").unlink()
-    with pytest.raises(SystemExit) as exc:
+    with pytest.raises(TIOJError) as exc:
         verify(problem, settings)
-    assert exc.value.code == 1
+    assert exc.value.exit_code == 1
 
 
 @pytest.mark.parametrize(
@@ -111,9 +112,9 @@ def test_unpaired_data_is_rejected(problem_dir, problem, settings, suffix, verif
 )
 def test_requires_exactly_one_model_solution(problem_dir, problem, settings, solutions):
     (problem_dir / "solutions.json").write_text(json.dumps(solutions))
-    with pytest.raises(SystemExit) as exc:
+    with pytest.raises(TIOJError) as exc:
         verify_solutions(problem, settings)
-    assert exc.value.code == 1
+    assert exc.value.exit_code == 1
 
 
 def test_duplicate_subtask_indices(problem_dir, problem, settings):
@@ -122,6 +123,6 @@ def test_duplicate_subtask_indices(problem_dir, problem, settings):
     data["subtasks"]["full"]["index"] = 0
     path.write_text(json.dumps(data))
     problem.metadata = {"type": "Batch"}
-    with pytest.raises(SystemExit) as exc:
+    with pytest.raises(TIOJError) as exc:
         verify_subtasks(problem, settings)
-    assert exc.value.code == 1
+    assert exc.value.exit_code == 1

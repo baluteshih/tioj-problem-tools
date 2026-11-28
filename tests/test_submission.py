@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 import src.submit as submit
+from src.exceptions import TIOJError
 
 HTML = Path(__file__).parent / "fixtures" / "html"
 COMPILERS = [("c++17", "c++17/GNU C++", "17"), ("python3", "python3/Python 3", "93")]
@@ -21,7 +22,7 @@ def test_compilers_read_actual_ids(tioj_client, settings):
 )
 def test_missing_compilers_rejected(tioj_client, settings, html):
     tioj_client.get.return_value.text = html
-    with pytest.raises(SystemExit):
+    with pytest.raises(TIOJError):
         submit.get_compilers("42", tioj_client, settings)
 
 
@@ -44,7 +45,7 @@ def test_compiler_resolution(settings, compiler, path, expected):
     [(None, "a"), (None, "a.xyz"), ("not-offered", "a.cpp"), (None, "a.c")],
 )
 def test_unknown_compiler_rejected(settings, compiler, path):
-    with pytest.raises(SystemExit):
+    with pytest.raises(TIOJError):
         submit.resolve_compiler(compiler, path, COMPILERS, settings)
 
 
@@ -101,7 +102,7 @@ def test_wait_timeout(
             "100",
         )
     else:
-        with pytest.raises(SystemExit):
+        with pytest.raises(TIOJError):
             submit.wait_for_verdict("99", tioj_client, settings, timeout)
     assert actual_sleeps == sleeps
     if timeout < 0:
@@ -122,7 +123,7 @@ def test_submit_response_and_payload(tmp_path, tioj_client, settings, accepted):
     if accepted:
         submit.submit_submission(*args)
     else:
-        with pytest.raises(SystemExit):
+        with pytest.raises(TIOJError):
             submit.submit_submission(*args)
     tioj_client.submit_form.assert_called_once_with(
         "problems/42/submissions/new",

@@ -1,32 +1,37 @@
 import os
 import re
 import time
+from collections.abc import Sequence
 
 from bs4 import BeautifulSoup
+from dynaconf import Dynaconf
 
 import src.helper as helper
+from src.tioj_interactor import TIOJSession
 
 # How long to leave between two looks at a submission's page while --wait waits for its
 # verdict, in seconds.
 POLL_INTERVAL = 2
-
-"""
-Requirement: Logged in.
-
-Description: Read the compilers a TIOJ problem accepts off its submission form. TIOJ keeps a
-             compiler's id in a database row, so it differs between instances and cannot be
-             hardcoded, while the name is unique and stable. The name is the part of the
-             description TIOJ shows before the first '/', for example the description
-             "c++17/gnu c++ compiler 11.2.0 | options: -O2 -std=c++17" belongs to "c++17".
-
-             Reading the form also means the compilers a problem bans are left out, since TIOJ
-             does not offer them there in the first place.
-
-Return value: A list of (name, description, id), in the order TIOJ lists them.
-"""
+Compiler = tuple[str, str, str]
 
 
-def get_compilers(problem_id, tioj, settings):
+def get_compilers(
+    problem_id: str, tioj: TIOJSession, settings: Dynaconf
+) -> list[Compiler]:
+    """Logged in.
+
+    Read the compilers a TIOJ problem accepts off its submission form. TIOJ
+    keeps a compiler's id in a database row, so it differs between instances and
+    cannot be hardcoded, while the name is unique and stable. The name is the
+    part of the description TIOJ shows before the first '/', for example the
+    description "c++17/gnu c++ compiler 11.2.0 | options: -O2 -std=c++17"
+    belongs to "c++17".
+
+    Reading the form also means the compilers a problem bans are left out, since
+    TIOJ does not offer them there in the first place.
+
+    Returns: A list of (name, description, id), in the order TIOJ lists them.
+    """
     page = tioj.get(settings.endpoints.submit_problem % problem_id)
     soup = BeautifulSoup(page.text, "html.parser")
 
@@ -55,21 +60,18 @@ def get_compilers(problem_id, tioj, settings):
     return compilers
 
 
-"""
-Requirement: None.
+def resolve_compiler(
+    compiler: str | None, path: str, compilers: Sequence[Compiler], settings: Dynaconf
+) -> tuple[str, str]:
+    """Work out which of the compilers of a problem to submit with. A name given on
+    the command line wins, looked up as it is written and then through
+    tioj_instance.compiler_alias, and the file's extension decides when there is
+    none. Nothing is guessed beyond that: submitting with the wrong compiler
+    only shows up as a compilation error much later, so an unknown name is an
+    error rather than a fallback to some default.
 
-Description: Work out which of the compilers of a problem to submit with. A name given on the
-             command line wins, looked up as it is written and then through
-             tioj_instance.compiler_alias, and the file's extension decides when there is none.
-             Nothing is guessed beyond that: submitting with the wrong compiler only shows up
-             as a compilation error much later, so an unknown name is an error rather than a
-             fallback to some default.
-
-Return value: The tuple (name, id).
-"""
-
-
-def resolve_compiler(compiler, path, compilers, settings):
+    Returns: The tuple (name, id).
+    """
     available = ", ".join(name for name, _, _ in compilers)
 
     if compiler is None:
@@ -100,19 +102,19 @@ def resolve_compiler(compiler, path, compilers, settings):
     )
 
 
-"""
-Requirement: Logged in.
+def get_verdict(
+    submission_id: str, tioj: TIOJSession, settings: Dynaconf
+) -> tuple[str, str, bool]:
+    """Logged in.
 
-Description: Read the verdict of a submission off its own page. While TIOJ is still judging it
-             shows a waiting icon there, which is how it marks the verdicts that are not final
-             ("queued", "received" and "Validating"), so the icon being gone is what tells a
-             finished submission from one that merely reads as waiting.
+    Read the verdict of a submission off its own page. While TIOJ is still
+    judging it shows a waiting icon there, which is how it marks the verdicts
+    that are not final ("queued", "received" and "Validating"), so the icon
+    being gone is what tells a finished submission from one that merely reads as
+    waiting.
 
-Return value: The tuple (verdict, score, waiting).
-"""
-
-
-def get_verdict(submission_id, tioj, settings):
+    Returns: The tuple (verdict, score, waiting).
+    """
     page = tioj.get(settings.endpoints.submission % submission_id)
     soup = BeautifulSoup(page.text, "html.parser")
 
@@ -132,24 +134,23 @@ def get_verdict(submission_id, tioj, settings):
     )
 
 
-"""
-Requirement: Logged in.
+def get_max_time(
+    submission_id: str, tioj: TIOJSession, settings: Dynaconf
+) -> float | None:
+    """Logged in.
 
-Description: Read the largest time a submission spent on one testcase off its page. This is not
-             the time TIOJ shows next to the verdict, which is the times of every testcase
-             added up, while the one worth comparing against the time limit is the largest of
-             them.
+    Read the largest time a submission spent on one testcase off its page. This
+    is not the time TIOJ shows next to the verdict, which is the times of every
+    testcase added up, while the one worth comparing against the time limit is
+    the largest of them.
 
-             The times are padded with hidden digits to keep the decimal points of a column in
-             line, so only the text of the cell itself is a number, not the text of what it
-             contains.
+    The times are padded with hidden digits to keep the decimal points of a
+    column in line, so only the text of the cell itself is a number, not the
+    text of what it contains.
 
-Return value: The largest time in milliseconds, or None when the page carries no testcase
-              times, which is how a submission that never ran looks.
-"""
-
-
-def get_max_time(submission_id, tioj, settings):
+    Returns: The largest time in milliseconds, or None when the page carries no
+    testcase times, which is how a submission that never ran looks.
+    """
     page = tioj.get(settings.endpoints.submission % submission_id)
     soup = BeautifulSoup(page.text, "html.parser")
 
@@ -166,18 +167,17 @@ def get_max_time(submission_id, tioj, settings):
     return max(times) if times else None
 
 
-"""
-Requirement: Logged in.
+def wait_for_verdict(
+    submission_id: str, tioj: TIOJSession, settings: Dynaconf, timeout: int
+) -> tuple[str, str]:
+    """Logged in.
 
-Description: Wait for a submission to be judged, reporting the verdict whenever it changes so
-             that a long wait still says what it is waiting on. A timeout of zero waits for as
-             long as it takes.
+    Wait for a submission to be judged, reporting the verdict whenever it
+    changes so that a long wait still says what it is waiting on. A timeout of
+    zero waits for as long as it takes.
 
-Return value: The tuple (verdict, score).
-"""
-
-
-def wait_for_verdict(submission_id, tioj, settings, timeout):
+    Returns: The tuple (verdict, score).
+    """
     if timeout < 0:
         helper.throw_error("--wait-timeout must be non-negative.")
     deadline = time.monotonic() + timeout if timeout > 0 else None
@@ -205,26 +205,21 @@ def wait_for_verdict(submission_id, tioj, settings, timeout):
         time.sleep(sleep_time)
 
 
-"""
-Requirement: Logged in.
-
-Description: Submit local program to problem "probem_id".
-
-Return value: None.
-"""
-
-
 def submit_submission(
-    problem_id,
-    path,
-    compiler,
-    replace,
-    tioj,
-    settings,
-    wait=False,
-    wait_timeout=0,
-    max_time=False,
-):
+    problem_id: str,
+    path: str,
+    compiler: str | None,
+    replace: Sequence[tuple[str, str]],
+    tioj: TIOJSession,
+    settings: Dynaconf,
+    wait: bool = False,
+    wait_timeout: int = 0,
+    max_time: bool = False,
+) -> None:
+    """Logged in.
+
+    Submit local program to problem "probem_id".
+    """
     if not problem_id.isdigit():
         helper.throw_error("problem_id must be digits")
     problem_id = str(int(problem_id))

@@ -1,17 +1,19 @@
+from __future__ import annotations
+
 from bs4 import BeautifulSoup
+from dynaconf import Dynaconf
 
 import src.helper as helper
-
-"""
-Requirement: Admin permission.
-
-Description: Remove all the testcases of a TIOJ problem.
-
-Return value: None
-"""
+from src.tioj_interactor import TIOJSession
 
 
-def clean_testdata(problem_id, tioj, settings):
+def clean_testdata(problem_id: str, tioj: TIOJSession, settings: Dynaconf) -> None:
+    """Remove all the testcases of a TIOJ problem.
+
+    Returns: None
+
+    Requires admin permission.
+    """
     helper.throw_status(f"Cleaning the testdata of TIOJ problem {problem_id}...")
 
     while True:

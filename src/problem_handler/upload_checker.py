@@ -1,15 +1,23 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dynaconf import Dynaconf
+
 import src.helper as helper
+from src.tioj_interactor import TIOJSession
 
-"""
-Requirement: Admin permission.
-
-Description: Update the checker of a tps problem to a TIOJ problem.
-
-Return value: None.
-"""
+if TYPE_CHECKING:
+    from src.problem_handler.problem import Problem
 
 
-def upload_checker(problem, problem_id, tioj, settings):
+def upload_checker(
+    problem: Problem, problem_id: str, tioj: TIOJSession, settings: Dynaconf
+) -> None:
+    """Update the checker of a tps problem to a TIOJ problem.
+
+    Requires admin permission.
+    """
     helper.throw_status(
         f"Uploading the checker of problem [bold]{problem.metadata['code']}[/bold] to TIOJ problem {problem_id}..."
     )

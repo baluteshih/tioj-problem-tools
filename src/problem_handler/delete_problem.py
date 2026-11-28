@@ -1,19 +1,20 @@
+from __future__ import annotations
+
+from dynaconf import Dynaconf
+
 import src.helper as helper
 from src.problem_handler.clean_sample import clean_sample
 from src.problem_handler.clean_subtasks_data import clean_subtasks_data
 from src.problem_handler.clean_testdata import clean_testdata
-
-"""
-Requirement: Admin permission.
-
-Description: Remove all the content of a TIOJ problem, which resets it to an empty problem.
-             The problem id is retained so that it can be reused later.
-
-Return value: None.
-"""
+from src.tioj_interactor import TIOJSession
 
 
-def delete_problem(problem_id, tioj, settings):
+def delete_problem(problem_id: str, tioj: TIOJSession, settings: Dynaconf) -> None:
+    """Remove all the content of a TIOJ problem, which resets it to an empty
+    problem. The problem id is retained so that it can be reused later.
+
+    Requires admin permission.
+    """
     helper.throw_status(f"Deleting the content of TIOJ problem {problem_id}...")
 
     clean_testdata(problem_id, tioj, settings)

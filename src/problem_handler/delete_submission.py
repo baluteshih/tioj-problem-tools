@@ -1,14 +1,19 @@
+from __future__ import annotations
+
 import re
+from collections.abc import Callable
 
 from bs4 import BeautifulSoup
+from dynaconf import Dynaconf
 
 import src.helper as helper
+from src.tioj_interactor import TIOJSession
 
 
 # Read the username of the account a submission came from off the submission's own page. Return
 # an empty string when the page names no account we can compare against, which is what a
 # submission made inside a contest looks like.
-def get_submitter(submission_id, tioj, settings):
+def get_submitter(submission_id: str, tioj: TIOJSession, settings: Dynaconf) -> str:
     page = tioj.get(settings.endpoints.submission % submission_id)
     soup = BeautifulSoup(page.text, "html.parser")
     label = soup.find(
@@ -34,21 +39,23 @@ def get_submitter(submission_id, tioj, settings):
     return ""
 
 
-"""
-Requirement: Admin permission.
-
-Description: Delete a submission from TIOJ. Unless check_submitter is turned off, the submission
-             is left alone when it was made by an account other than the one logged in. The
-             confirm callback, if given, is asked one last time right before the deletion, and is
-             handed the submitter so that it can say whose submission is about to go.
-
-Return value: True if the submission was deleted, False if it was left alone.
-"""
-
-
 def delete_submission(
-    submission_id, tioj, settings, check_submitter=True, confirm=None
-):
+    submission_id: str,
+    tioj: TIOJSession,
+    settings: Dynaconf,
+    check_submitter: bool = True,
+    confirm: Callable[[str], bool] | None = None,
+) -> bool:
+    """Delete a submission from TIOJ. Unless check_submitter is turned off, the
+    submission is left alone when it was made by an account other than the one
+    logged in. The confirm callback, if given, is asked one last time right
+    before the deletion, and is handed the submitter so that it can say whose
+    submission is about to go.
+
+    Returns: True if the submission was deleted, False if it was left alone.
+
+    Requires admin permission.
+    """
     submitter = get_submitter(submission_id, tioj, settings)
 
     if check_submitter:
