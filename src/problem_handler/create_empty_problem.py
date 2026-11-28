@@ -1,15 +1,18 @@
+from __future__ import annotations
+
+from dynaconf import Dynaconf
+
 import src.helper as helper
-
-"""
-Requirement: Admin permission.
-
-Description: Create an empty problem on TIOJ, invisible by default. 
-
-Return value: The created problem id.
-"""
+from src.tioj_interactor import TIOJSession
 
 
-def create_empty_problem(tioj, settings):
+def create_empty_problem(tioj: TIOJSession, settings: Dynaconf) -> str:
+    """Create an empty problem on TIOJ, invisible by default.
+
+    Returns: The created problem id.
+
+    Requires admin permission.
+    """
     helper.throw_status("Creating empty problem...")
     response = tioj.submit_form(
         settings.endpoints.create_problem, data={"problem[visible_state]": "invisible"}

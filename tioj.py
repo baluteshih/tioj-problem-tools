@@ -1,14 +1,30 @@
+from contextlib import closing
 from pathlib import Path
 
 import typer
+from rich import print as rich_print
+from typer.core import TyperGroup
 
 import src.helper as helper
 import src.problem_handler as problem_handler
 from src.config import settings
+from src.exceptions import TIOJError
 from src.session import open_session
 from src.submit import get_compilers, submit_submission
 
-app = typer.Typer()
+
+class ErrorHandlingGroup(TyperGroup):
+    """Translate application errors into CLI messages and exit codes."""
+
+    def invoke(self, ctx: typer.Context):
+        try:
+            return super().invoke(ctx)
+        except TIOJError as exc:
+            rich_print(f"[bold red]Error: [/bold red]{exc}")
+            raise typer.Exit(exc.exit_code) from exc
+
+
+app = typer.Typer(cls=ErrorHandlingGroup)
 
 
 @app.command()
@@ -16,8 +32,8 @@ def whoami():
     """
     To test whether user can successfully login to TIOJ.
     """
-    tioj = open_session()
-    helper.throw_info(f"You are: [bold]{tioj.whoami()}[/bold]")
+    with closing(open_session()) as tioj:
+        helper.throw_info(f"You are: [bold]{tioj.whoami()}[/bold]")
 
 
 @app.command()
@@ -25,11 +41,11 @@ def isadmin():
     """
     To verify whether the account has admin permission.
     """
-    tioj = open_session()
-    if tioj.isadmin():
-        helper.throw_info("You have admin permission!")
-    else:
-        helper.throw_info("You don't have admin permission!")
+    with closing(open_session()) as tioj:
+        if tioj.isadmin():
+            helper.throw_info("You have admin permission!")
+        else:
+            helper.throw_info("You don't have admin permission!")
 
 
 @app.command()
@@ -39,27 +55,22 @@ def create_empty_problem(
     """
     Create one or more empty problem(s) on TIOJ. Need admin permission.
     """
-    tioj = open_session(require_admin=True)
-
-    for _ in range(number):
-        problem_handler.create_empty_problem(tioj, settings)
-
-
-"""
-Requirement: None.
-
-Description: Resolve the tri-state --update-*/--no-update-* switches of upload_problem, where
-             None means the switch was not given on the command line.
-             - none of them given: every part is updated;
-             - only --update-* given: only the mentioned parts are updated;
-             - only --no-update-* given: every part but the mentioned ones is updated;
-             - both styles given: an error, since the intent is ambiguous.
-
-Return value: A dict mapping every option name to whether that part should be updated.
-"""
+    with closing(open_session(require_admin=True)) as tioj:
+        for _ in range(number):
+            problem_handler.create_empty_problem(tioj, settings)
 
 
-def resolve_update_options(options):
+def resolve_update_options(options: dict[str, bool | None]) -> dict[str, bool]:
+    """Resolve the tri-state --update-*/--no-update-* switches of upload_problem, where
+    None means the switch was not given on the command line.
+    - none of them given: every part is updated;
+    - only --update-* given: only the mentioned parts are updated;
+    - only --no-update-* given: every part but the mentioned ones is updated;
+    - both styles given: an error, since the intent is ambiguous.
+
+    Returns: A dict mapping every option name to whether that part should be
+    updated.
+    """
     selected = [name for name, value in options.items() if value is True]
     excluded = [name for name, value in options.items() if value is False]
 
@@ -93,15 +104,14 @@ def delete_problem(
         helper.throw_error("problem_id must be digits")
     problem_id = str(int(problem_id))
 
-    tioj = open_session(require_admin=True)
+    with closing(open_session(require_admin=True)) as tioj:
+        if not yes:
+            typer.confirm(
+                f"This will erase everything in TIOJ problem {problem_id}. Continue?",
+                abort=True,
+            )
 
-    if not yes:
-        typer.confirm(
-            f"This will erase everything in TIOJ problem {problem_id}. Continue?",
-            abort=True,
-        )
-
-    problem_handler.delete_problem(problem_id, tioj, settings)
+        problem_handler.delete_problem(problem_id, tioj, settings)
 
 
 @app.command()
@@ -122,20 +132,19 @@ def delete_submission(
         helper.throw_error("submission_id must be digits")
     submission_id = str(int(submission_id))
 
-    tioj = open_session(require_admin=True)
+    with closing(open_session(require_admin=True)) as tioj:
+        # Asked for only once the submission has been found and its submitter has been approved of,
+        # so that a submission that is about to be left alone is never asked about.
+        def confirm(submitter):
+            made_by = f" made by {submitter}" if submitter else ""
+            return typer.confirm(
+                f"This will delete TIOJ submission {submission_id}{made_by} for good. Continue?",
+                abort=True,
+            )
 
-    # Asked for only once the submission has been found and its submitter has been approved of,
-    # so that a submission that is about to be left alone is never asked about.
-    def confirm(submitter):
-        made_by = f" made by {submitter}" if submitter else ""
-        return typer.confirm(
-            f"This will delete TIOJ submission {submission_id}{made_by} for good. Continue?",
-            abort=True,
+        problem_handler.delete_submission(
+            submission_id, tioj, settings, check_submitter, None if yes else confirm
         )
-
-    problem_handler.delete_submission(
-        submission_id, tioj, settings, check_submitter, None if yes else confirm
-    )
 
 
 @app.command()
@@ -188,42 +197,41 @@ def upload_problem(
         }
     )
 
-    tioj = open_session(require_admin=True)
-
-    helper.throw_status(f"Uploading problem {problem_id} to TIOJ with {tps_dir}...")
-    problem, problem_id = problem_handler.init_problem(
-        tps_dir, problem_id, tioj, settings
-    )
-
-    if update["metadata"]:
-        problem_handler.edit_problem(
-            problem, problem_id, tioj, settings, clear_missing_statements
+    with closing(open_session(require_admin=True)) as tioj:
+        helper.throw_status(f"Uploading problem {problem_id} to TIOJ with {tps_dir}...")
+        problem, problem_id = problem_handler.init_problem(
+            tps_dir, problem_id, tioj, settings
         )
 
-    if update["sample"]:
-        problem_handler.upload_sample(problem, problem_id, tioj, settings)
+        if update["metadata"]:
+            problem_handler.edit_problem(
+                problem, problem_id, tioj, settings, clear_missing_statements
+            )
 
-    if update["checker"] and problem.metadata["specjudge_type"] != "none":
-        helper.throw_status(
-            f"Detected sepcjudge_type: {problem.metadata['specjudge_type']}."
+        if update["sample"]:
+            problem_handler.upload_sample(problem, problem_id, tioj, settings)
+
+        if update["checker"] and problem.metadata["specjudge_type"] != "none":
+            helper.throw_status(
+                f"Detected sepcjudge_type: {problem.metadata['specjudge_type']}."
+            )
+            problem_handler.upload_checker(problem, problem_id, tioj, settings)
+
+        if update["grader"] and problem.metadata["interlib_type"] != "none":
+            helper.throw_status(
+                f"Detected interlib_type: {problem.metadata['interlib_type']}."
+            )
+            problem_handler.upload_grader(problem, problem_id, tioj, settings)
+
+        if update["testdata"]:
+            problem_handler.upload_testdata(problem, problem_id, tioj, settings)
+
+        if update["subtasks_data"]:
+            problem_handler.upload_subtasks_data(problem, problem_id, tioj, settings)
+
+        helper.throw_info(
+            f"Completed upload problem [bold]{problem.metadata['code']}[/bold] to TIOJ problem {problem_id}."
         )
-        problem_handler.upload_checker(problem, problem_id, tioj, settings)
-
-    if update["grader"] and problem.metadata["interlib_type"] != "none":
-        helper.throw_status(
-            f"Detected interlib_type: {problem.metadata['interlib_type']}."
-        )
-        problem_handler.upload_grader(problem, problem_id, tioj, settings)
-
-    if update["testdata"]:
-        problem_handler.upload_testdata(problem, problem_id, tioj, settings)
-
-    if update["subtasks_data"]:
-        problem_handler.upload_subtasks_data(problem, problem_id, tioj, settings)
-
-    helper.throw_info(
-        f"Completed upload problem [bold]{problem.metadata['code']}[/bold] to TIOJ problem {problem_id}."
-    )
 
 
 @app.command()
@@ -255,13 +263,14 @@ def update_testcase(
     """
     Update the testcase of a problem only. Need admin permission.
     """
-    tioj = open_session(require_admin=True)
+    with closing(open_session(require_admin=True)) as tioj:
+        problem, problem_id = problem_handler.init_problem(
+            tps_dir, problem_id, tioj, settings
+        )
 
-    problem, problem_id = problem_handler.init_problem(
-        tps_dir, problem_id, tioj, settings
-    )
-
-    problem_handler.update_testcase(problem, problem_id, tioj, settings, update_file)
+        problem_handler.update_testcase(
+            problem, problem_id, tioj, settings, update_file
+        )
 
 
 @app.command()
@@ -279,9 +288,8 @@ def update_metadata(
     """
     Update a metadata attribute of a problem only. Need admin permission.
     """
-    tioj = open_session(require_admin=True)
-
-    problem_handler.update_metadata(problem_id, attribute, content, tioj, settings)
+    with closing(open_session(require_admin=True)) as tioj:
+        problem_handler.update_metadata(problem_id, attribute, content, tioj, settings)
 
 
 @app.command()
@@ -322,17 +330,16 @@ def update_tag(
             "--remove needs the tags to drop. Use --clear to drop all of them."
         )
 
-    tioj = open_session(require_admin=True)
-
-    problem_handler.update_tag(
-        problem_id,
-        tags or [],
-        tioj,
-        settings,
-        remove=remove,
-        clear=clear,
-        solution=solution,
-    )
+    with closing(open_session(require_admin=True)) as tioj:
+        problem_handler.update_tag(
+            problem_id,
+            tags or [],
+            tioj,
+            settings,
+            remove=remove,
+            clear=clear,
+            solution=solution,
+        )
 
 
 @app.command()
@@ -381,31 +388,31 @@ def submit(
     if path is None and not list_compilers:
         helper.throw_error("Missing the path to your program source.")
 
-    tioj = open_session()
-    replace = []
-    for rep in replacement.split(","):
-        rep = rep.strip().split(":")
-        if len(rep) > 1:
-            replace.append((rep[0], rep[1]))
+    with closing(open_session()) as tioj:
+        replace = []
+        for rep in replacement.split(","):
+            rep = rep.strip().split(":")
+            if len(rep) > 1:
+                replace.append((rep[0], rep[1]))
 
-    if list_compilers:
-        compilers = get_compilers(problem_id, tioj, settings)
-        width = max(len(name) for name, _, _ in compilers)
-        for name, description, id in compilers:
-            print(name.ljust(width), description.removeprefix(name + "/"))
-        return
+        if list_compilers:
+            compilers = get_compilers(problem_id, tioj, settings)
+            width = max(len(name) for name, _, _ in compilers)
+            for name, description, id in compilers:
+                print(name.ljust(width), description.removeprefix(name + "/"))
+            return
 
-    submit_submission(
-        problem_id,
-        path,
-        compiler,
-        replace,
-        tioj,
-        settings,
-        wait=wait,
-        wait_timeout=wait_timeout,
-        max_time=max_time,
-    )
+        submit_submission(
+            problem_id,
+            path,
+            compiler,
+            replace,
+            tioj,
+            settings,
+            wait=wait,
+            wait_timeout=wait_timeout,
+            max_time=max_time,
+        )
 
 
 if __name__ == "__main__":

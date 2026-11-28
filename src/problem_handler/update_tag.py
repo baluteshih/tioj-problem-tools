@@ -1,4 +1,11 @@
+from __future__ import annotations
+
+from collections.abc import Iterable
+
+from dynaconf import Dynaconf
+
 import src.helper as helper
+from src.tioj_interactor import TIOJSession
 
 # The keys of tioj_instance.auto_parse that hold the two tag lists.
 TAG_ATTRIBUTES = {
@@ -6,18 +13,15 @@ TAG_ATTRIBUTES = {
     True: "solution_tag_list",
 }
 
-"""
-Requirement: None.
 
-Description: Split a TIOJ tag list into its tags. TIOJ keeps both tag lists as one comma
-             separated string, so this is also how the tags given on the command line are read,
-             which lets "a,b" and "a b" mean the same thing.
+def parse_tags(values: Iterable[str]) -> list[str]:
+    """Split a TIOJ tag list into its tags. TIOJ keeps both tag lists as one comma
+    separated string, so this is also how the tags given on the command line are
+    read, which lets "a,b" and "a b" mean the same thing.
 
-Return value: The list of tags, in the order they were written, without duplicates or blanks.
-"""
-
-
-def parse_tags(values):
+    Returns: The list of tags, in the order they were written, without
+    duplicates or blanks.
+    """
     tags = []
     for value in values:
         for tag in str(value).split(","):
@@ -27,25 +31,26 @@ def parse_tags(values):
     return tags
 
 
-"""
-Requirement: Admin permission.
-
-Description: Add, remove or replace the tags of a TIOJ problem. The current tags are read back
-             from the edit form first, so that adding a tag keeps the ones that are already
-             there instead of overwriting them.
-
-             - tags only: the tags are appended to the existing ones;
-             - remove: the given tags are dropped, the rest are kept;
-             - clear: every existing tag is dropped first, so clear with tags replaces the list
-               and clear on its own empties it.
-
-Return value: None.
-"""
-
-
 def update_tag(
-    problem_id, tags, tioj, settings, remove=False, clear=False, solution=False
-):
+    problem_id: str,
+    tags: Iterable[str],
+    tioj: TIOJSession,
+    settings: Dynaconf,
+    remove: bool = False,
+    clear: bool = False,
+    solution: bool = False,
+) -> None:
+    """Add, remove or replace the tags of a TIOJ problem. The current tags are read
+    back from the edit form first, so that adding a tag keeps the ones that are
+    already there instead of overwriting them.
+
+    - tags only: the tags are appended to the existing ones;
+    - remove: the given tags are dropped, the rest are kept;
+    - clear: every existing tag is dropped first, so clear with tags replaces the list
+    and clear on its own empties it.
+
+    Requires admin permission.
+    """
     if not str(problem_id).isdigit():
         helper.throw_error("problem_id must be digits")
     problem_id = str(int(problem_id))

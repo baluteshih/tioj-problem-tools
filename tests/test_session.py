@@ -6,14 +6,15 @@ import pytest
 import requests
 
 import src.session as session_module
-from src.tioj_interactor import TIOJ_Session
+from src.exceptions import TIOJError
+from src.tioj_interactor import TIOJSession
 
 HTML = Path(__file__).parent / "fixtures" / "html"
 
 
 @pytest.fixture
 def session():
-    client = TIOJ_Session("https://example.invalid/", "users/sign_in")
+    client = TIOJSession("https://example.invalid/", "users/sign_in")
     client.tioj_session = Mock(spec=requests.Session)
     return client
 
@@ -26,12 +27,13 @@ def test_http_status_handling(session, method, status):
     underlying = getattr(session.tioj_session, method)
     underlying.return_value = response
     if status >= 400:
-        with pytest.raises(SystemExit) as exc:
+        with pytest.raises(TIOJError) as exc:
             getattr(session, method)("problems/42")
-        assert exc.value.code == 1
+        assert exc.value.exit_code == 1
     else:
         assert getattr(session, method)("problems/42") is response
     assert underlying.call_args.args[0] == "https://example.invalid/problems/42"
+    assert underlying.call_args.kwargs["timeout"] == (10.0, 120.0)
 
 
 def test_form_parsing_and_update(session):
@@ -42,9 +44,11 @@ def test_form_parsing_and_update(session):
     data, action = session.get_form("problems/42/edit")
     assert action == "/problems/42"
     assert data["problem[name]"] == "Old title"
+    session.tioj_session.get.reset_mock()
     session.submit_form(
         "problems/42/edit", {"problem[name]": "New title"}, deldata=["unused"]
     )
+    session.tioj_session.get.assert_called_once()
     assert (
         session.tioj_session.post.call_args.args[0]
         == "https://example.invalid/problems/42"
@@ -71,15 +75,16 @@ def test_open_session_admin_policy(
     client.isadmin.return_value = admin
     client.whoami.return_value = "test-user"
     monkeypatch.setattr(session_module, "settings", settings)
-    monkeypatch.setattr(session_module, "TIOJ_Session", constructor)
+    monkeypatch.setattr(session_module, "TIOJSession", constructor)
     if success:
         assert session_module.open_session(require_admin) is client
     else:
-        with pytest.raises(SystemExit):
+        with pytest.raises(TIOJError):
             session_module.open_session(require_admin)
     constructor.assert_called_once_with("https://example.invalid/", "users/sign_in")
     client.login.assert_called_once_with("test-user", "test-password")
     assert client.isadmin.called is require_admin
+    assert client.close.called is not success
 
 
 @pytest.mark.parametrize(
@@ -114,3 +119,41 @@ def test_disconnected_user(session):
     assert session.whoami() == ""
     assert session.isadmin() is False
     session.tioj_session.get.assert_not_called()
+
+
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_network_timeout_becomes_application_error(session, method):
+    underlying = getattr(session.tioj_session, method)
+    underlying.side_effect = requests.Timeout("timed out")
+    with pytest.raises(TIOJError, match="timed out"):
+        getattr(session, method)("problems/42")
+
+
+def test_whoami_ignores_list_items_without_links(session):
+    session.tioj_session.cookies = ["one", "two"]
+    session.tioj_session.get.return_value = SimpleNamespace(
+        status_code=200,
+        text='<ul><li>Menu</li><li><a href="/users/alice">alice</a></li><li><a href="/users/sign_out">Sign out</a></li></ul>',
+    )
+    assert session.whoami() == "alice"
+
+
+@pytest.mark.parametrize("cookies", [["session"], ["session", "remember", "other"]])
+def test_login_status_does_not_depend_on_number_of_cookies(session, cookies):
+    session.tioj_session.cookies = cookies
+    session.tioj_session.get.return_value = SimpleNamespace(
+        status_code=200,
+        text='<ul><li><a href="/users/alice">alice</a></li><li><a href="/users/sign_out">Sign out</a></li></ul>',
+    )
+    assert session.loggedin() is True
+    assert session.whoami() == "alice"
+
+
+def test_public_page_with_cookies_is_not_logged_in(session):
+    session.tioj_session.cookies = ["one", "two"]
+    session.tioj_session.get.return_value = SimpleNamespace(
+        status_code=200,
+        text='<ul><li><a href="/users/alice">alice</a></li><li><a href="/users/sign_in">Sign in</a></li></ul>',
+    )
+    assert session.loggedin() is False
+    assert session.whoami() == ""

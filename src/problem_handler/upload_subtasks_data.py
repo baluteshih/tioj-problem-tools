@@ -1,23 +1,30 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from dynaconf import Dynaconf
+
 import src.helper as helper
 from src.problem_handler.clean_subtasks_data import clean_subtasks_data
 from src.problem_handler.get_data_idmap import get_data_idmap
+from src.tioj_interactor import TIOJSession
+
+if TYPE_CHECKING:
+    from src.problem_handler.problem import Problem
 
 
 # Replace the statement content to fit TIOJ's features.
-def statement_filter(content, problem_id, problem):
+def statement_filter(content: str, problem_id: str, problem: Problem) -> str:
     return content.replace("^", "^ ")
 
 
-"""
-Requirement: Admin permission.
+def upload_subtasks_data(
+    problem: Problem, problem_id: str, tioj: TIOJSession, settings: Dynaconf
+) -> None:
+    """Update the subtasks' data of a tps problem to a TIOJ problem.
 
-Description: Update the subtasks' data of a tps problem to a TIOJ problem.
-
-Return value: None.
-"""
-
-
-def upload_subtasks_data(problem, problem_id, tioj, settings):
+    Requires admin permission.
+    """
     helper.throw_status(
         f"Uploading the subtasks' data of problem [bold]{problem.metadata['code']}[/bold] to TIOJ problem {problem_id}..."
     )

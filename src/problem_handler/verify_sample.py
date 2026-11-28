@@ -1,23 +1,26 @@
+from __future__ import annotations
+
 import glob
 from os.path import basename
+from typing import TYPE_CHECKING
+
+from dynaconf import Dynaconf
 
 import src.helper as helper
 
-"""
-Requirement: None.
-
-Description: Parse and verify sample testcases of a tps problem and store the file names of them in the problem structure.
-
-             use_public_sample in problem.json selects path.public_sample when true and
-             path.sample when false. If omitted, problems with a grader use path.public_sample
-             and other problems use path.sample, preserving the original behavior.
-
-Return value: None.
-"""
+if TYPE_CHECKING:
+    from src.problem_handler.problem import Problem
 
 
-def verify_sample(problem, settings):
+def verify_sample(problem: Problem, settings: Dynaconf) -> None:
+    """Parse and verify sample testcases of a tps problem and store the file names
+    of them in the problem structure.
 
+    use_public_sample in problem.json selects path.public_sample when true and
+    path.sample when false. If omitted, problems with a grader use
+    path.public_sample and other problems use path.sample, preserving the
+    original behavior.
+    """
     helper.throw_status("Parsing sample testcases...")
 
     use_public_sample = problem.metadata.get(

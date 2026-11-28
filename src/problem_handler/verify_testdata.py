@@ -1,18 +1,20 @@
+from __future__ import annotations
+
 import glob
+from typing import TYPE_CHECKING
+
+from dynaconf import Dynaconf
 
 import src.helper as helper
 
-"""
-Requirement: None.
-
-Description: Parse and verify testcases of a tps problem and store the file names of them in the problem structure.
-
-Return value: None.
-"""
+if TYPE_CHECKING:
+    from src.problem_handler.problem import Problem
 
 
-def verify_testdata(problem, settings):
-
+def verify_testdata(problem: Problem, settings: Dynaconf) -> None:
+    """Parse and verify testcases of a tps problem and store the file names of them
+    in the problem structure.
+    """
     helper.throw_status("Parsing testdata...")
 
     inputs = glob.glob(

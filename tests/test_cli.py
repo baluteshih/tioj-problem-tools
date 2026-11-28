@@ -88,3 +88,23 @@ def test_verify_problem_cli(monkeypatch, settings, problem_dir):
     result = CliRunner().invoke(tioj.app, ["verify-problem", str(problem_dir)])
     assert result.exit_code == 0, result.output
     assert "Verification done" in result.output
+
+
+def test_application_error_is_rendered_and_session_is_closed(monkeypatch):
+    from src.exceptions import TIOJError
+
+    login = Mock()
+    login.return_value.whoami.side_effect = TIOJError("expected failure", exit_code=3)
+    monkeypatch.setattr(tioj, "open_session", login)
+    result = CliRunner().invoke(tioj.app, ["whoami"])
+    assert result.exit_code == 3
+    assert "Error: expected failure" in result.output
+    login.return_value.close.assert_called_once()
+
+
+def test_missing_problem_metadata_has_friendly_error(monkeypatch, settings, tmp_path):
+    monkeypatch.setattr(tioj, "settings", settings)
+    result = CliRunner().invoke(tioj.app, ["verify-problem", str(tmp_path)])
+    assert result.exit_code == 1
+    assert "Error:" in result.output
+    assert "problem.json" in result.output

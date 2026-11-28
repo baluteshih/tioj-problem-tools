@@ -1,15 +1,19 @@
+from __future__ import annotations
+
+from dynaconf import Dynaconf
+
 import src.helper as helper
-
-"""
-Requirement: Admin permission.
-
-Description: Update a single attribute of a TIOJ problem. The attribute should be listed in settings.tioj_instance.auto_parse.
-
-Return value: None.
-"""
+from src.tioj_interactor import TIOJSession
 
 
-def update_metadata(problem_id, attribute, content, tioj, settings):
+def update_metadata(
+    problem_id: str, attribute: str, content: str, tioj: TIOJSession, settings: Dynaconf
+) -> None:
+    """Update a single attribute of a TIOJ problem. The attribute should be listed
+    in settings.tioj_instance.auto_parse.
+
+    Requires admin permission.
+    """
     if not problem_id.isdigit():
         helper.throw_error("problem_id must be digits")
     problem_id = str(int(problem_id))

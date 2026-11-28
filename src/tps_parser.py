@@ -1,66 +1,80 @@
 """
-source: https://github.com/ioi-2017/tps
+TPS gen/data parsing, adapted from https://github.com/ioi-2017/tps.
 """
+
+from collections.abc import Iterable, Mapping
+from typing import TYPE_CHECKING, Any
 
 import src.helper as helper
 
+if TYPE_CHECKING:
+    from src.problem_handler.problem import Problem
+
 
 class DataVisitor:
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def on_include(self, testset_name, included_testset, line_number):
+    def on_include(
+        self, testset_name: str, included_testset: str, line_number: int
+    ) -> None:
         pass
 
-    def on_test(self, testset_name, test_name, line, line_number):
+    def on_test(
+        self, testset_name: str, test_name: str, line: str, line_number: int
+    ) -> None:
         pass
 
-    def on_testset(self, testset_name, line_number):
+    def on_testset(self, testset_name: str, line_number: int) -> None:
         pass
 
-    def on_subtask(self, subtask_name, line_number):
+    def on_subtask(self, subtask_name: str, line_number: int) -> None:
         pass
 
 
 class DataParseError(Exception):
-    def __init__(self, line_number, message):
+    def __init__(self, line_number: int, message: str) -> None:
         self.line_number = line_number
         self.message = message
         super().__init__(message)
 
 
 class MappingVisitor(DataVisitor):
-    def __init__(self):
-        DataVisitor.__init__(self)
-        self.tests_map = dict()
-        self.subtasks = []
+    def __init__(self) -> None:
+        super().__init__()
+        self.tests_map: dict[str, set[str]] = {}
+        self.subtasks: list[str] = []
 
-    def on_testset(self, testset_name, line_number):
+    def on_testset(self, testset_name: str, line_number: int) -> None:
         self.tests_map[testset_name] = set()
 
-    def on_subtask(self, subtask_name, line_number):
+    def on_subtask(self, subtask_name: str, line_number: int) -> None:
         self.subtasks.append(subtask_name)
 
-    def on_include(self, testset_name, included_testset, line_number):
+    def on_include(
+        self, testset_name: str, included_testset: str, line_number: int
+    ) -> None:
         self.tests_map[testset_name] |= self.tests_map[included_testset]
 
-    def on_test(self, testset_name, test_name, line, line_number):
+    def on_test(
+        self, testset_name: str, test_name: str, line: str, line_number: int
+    ) -> None:
         self.tests_map[testset_name].add(test_name)
 
-    def print_mapping(self):
+    def print_mapping(self) -> None:
         for subtask in self.subtasks:
             print(subtask + ":", sorted(list(self.tests_map[subtask])))
 
 
 def get_test_name(
-    task_data,
-    testset_name,
-    testset_index,
-    subtask_index,
-    test_index,
-    test_offset,
-    gen_line,
-):  # pylint: disable=too-many-arguments
+    task_data: Mapping[str, Any],
+    testset_name: str,
+    testset_index: int,
+    subtask_index: int,
+    test_index: int,
+    test_offset: int,
+    gen_line: str,
+) -> str:  # pylint: disable=too-many-arguments
     # pylint: disable=unused-argument
     if task_data["type"] == "OutputOnly":
         return "%02d" % test_index
@@ -69,7 +83,9 @@ def get_test_name(
     ) + "-%02d" % test_offset
 
 
-def parse_data_or_throw(gen_data, task_data, visitor):
+def parse_data_or_throw(
+    gen_data: Iterable[str], task_data: Mapping[str, Any], visitor: DataVisitor
+) -> None:
     # pylint: disable=too-many-locals
     # pylint: disable=too-many-branches
     """
@@ -140,7 +156,9 @@ def parse_data_or_throw(gen_data, task_data, visitor):
             test_offset += 1
 
 
-def parse_data(gen_data, task_data, visitor):
+def parse_data(
+    gen_data: Iterable[str], task_data: Mapping[str, Any], visitor: DataVisitor
+) -> None:
     """
     gen_data: list of lines in a gen/data file
     task_data: json of problem.json
@@ -154,7 +172,7 @@ def parse_data(gen_data, task_data, visitor):
         )
 
 
-def get_data_mapping(problem):
+def get_data_mapping(problem: "Problem") -> MappingVisitor:
     mapping_visitor = MappingVisitor()
     parse_data(problem.gen_file, problem.metadata, mapping_visitor)
     return mapping_visitor
