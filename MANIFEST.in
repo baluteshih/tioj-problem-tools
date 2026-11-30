@@ -1,3 +1,3 @@
-include tioj.py requirement.txt
+include tioj.py requirement.txt uv.lock
 include scripts/smoke_wheel.py
 recursive-include tests/fixtures *.html
