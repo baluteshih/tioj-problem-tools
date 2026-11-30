@@ -21,9 +21,10 @@ Edit `default_settings.toml` in the configuration directory printed by `init-con
 ```bash
 tioj whoami
 tioj --help
+tioj --version
 ```
 
-The project is not published to PyPI.
+The project is not published to PyPI. Stable distributions and release notes are available from [GitHub Releases](https://github.com/baluteshih/tioj-problem-tools/releases) when published; notable changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 ## Quickstart
 

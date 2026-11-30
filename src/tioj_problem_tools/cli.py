@@ -7,7 +7,7 @@ from typer.core import TyperGroup
 
 import tioj_problem_tools.helper as helper
 import tioj_problem_tools.problem_handler as problem_handler
-from tioj_problem_tools import env
+from tioj_problem_tools import __version__, env
 from tioj_problem_tools.config import init_config as initialize_config
 from tioj_problem_tools.config import require_configuration, settings
 from tioj_problem_tools.exceptions import TIOJError
@@ -27,6 +27,25 @@ class ErrorHandlingGroup(TyperGroup):
 
 
 app = typer.Typer(cls=ErrorHandlingGroup)
+
+
+def show_version(value: bool) -> None:
+    if value:
+        typer.echo(f"tioj {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def main(
+    version: bool = typer.Option(
+        False,
+        "--version",
+        callback=show_version,
+        is_eager=True,
+        help="Show the installed version and exit.",
+    ),
+) -> None:
+    """Prepare TPS-format problems and work with TIOJ."""
 
 
 @app.command()

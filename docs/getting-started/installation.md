@@ -9,11 +9,12 @@ Install uv for your platform, then run:
 ```bash
 uv tool install 'git+https://github.com/baluteshih/tioj-problem-tools.git'
 tioj --help
+tioj --version
 ```
 
 The command installs a separate tool environment and exposes `tioj` on your PATH. If the executable is not found, follow uv's PATH instructions (for example, `uv tool update-shell`) and restart your shell.
 
-This project is not published to PyPI. When a tagged release is available, prefer installing a specific Git tag or downloading the wheel from GitHub Releases:
+This project is not published to PyPI. Prefer installing a specific Git tag or downloading its wheel from [GitHub Releases](https://github.com/baluteshih/tioj-problem-tools/releases) when available:
 
 ```bash
 uv tool install './tioj_problem_tools-<version>-py3-none-any.whl'

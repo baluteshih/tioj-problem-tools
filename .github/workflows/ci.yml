@@ -65,6 +65,7 @@ jobs:
           python-version: '3.11'
           cache-dependency-glob: uv.lock
       - run: uv sync --locked
+      - run: uv run --locked python scripts/release.py
       - run: uv build
       - name: Install wheel in a clean environment
         run: |

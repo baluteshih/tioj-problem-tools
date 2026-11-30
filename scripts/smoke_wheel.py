@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import sysconfig
+from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -40,6 +41,7 @@ def main() -> None:
             return result.stdout
 
         assert "init-config" in run("--help")
+        assert run("--version").strip() == f"tioj {version('tioj-problem-tools')}"
         assert "upload-problem" in run(
             "--help", command=(sys.executable, "-m", "tioj_problem_tools")
         )
