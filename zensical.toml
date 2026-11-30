@@ -1,0 +1,72 @@
+[project]
+site_name = "TIOJ Problem Tools"
+site_description = "Prepare, verify, and upload TPS-format problems to TIOJ."
+site_url = "https://baluteshih.github.io/tioj-problem-tools/"
+repo_url = "https://github.com/baluteshih/tioj-problem-tools"
+repo_name = "baluteshih/tioj-problem-tools"
+edit_uri = "edit/main/docs/"
+nav = [
+    { "Home" = "index.md" },
+    { "Getting started" = [
+        { "Installation" = "getting-started/installation.md" },
+        { "Configuration" = "getting-started/configuration.md" },
+        { "Quickstart" = "getting-started/quickstart.md" },
+    ] },
+    { "Guides" = [
+        { "Problem format" = "guides/problem-format.md" },
+        { "Uploading problems" = "guides/uploading-problems.md" },
+        { "Submitting solutions" = "guides/submitting-solutions.md" },
+        { "Managing problems" = "guides/managing-problems.md" },
+        { "Multiple instances" = "guides/multiple-instances.md" },
+    ] },
+    { "Reference" = [
+        { "Command line" = "reference/cli.md" },
+        { "Problem metadata" = "reference/metadata.md" },
+        { "Other JSON schemas" = "reference/schemas.md" },
+        { "Path settings" = "reference/path-settings.md" },
+        { "Instance settings" = "reference/instance-settings.md" },
+    ] },
+    { "Development" = [
+        { "Contributing" = "development/contributing.md" },
+        { "Architecture" = "development/architecture.md" },
+        { "Testing" = "development/testing.md" },
+    ] },
+    { "Troubleshooting" = "troubleshooting.md" },
+]
+
+[project.theme]
+variant = "modern"
+language = "en"
+font = false
+features = [
+    "navigation.sections",
+    "navigation.tracking",
+    "navigation.top",
+    "navigation.footer",
+    "search.suggest",
+    "search.highlight",
+    "content.code.copy",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "indigo"
+accent = "indigo"
+toggle.icon = "material/weather-night"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "indigo"
+accent = "indigo"
+toggle.icon = "material/weather-sunny"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.tables]
+[project.markdown_extensions.toc]
+permalink = true
+[project.markdown_extensions.pymdownx.highlight]
+[project.markdown_extensions.pymdownx.superfences]

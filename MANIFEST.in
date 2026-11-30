@@ -1,3 +1,6 @@
 include tioj.py requirement.txt uv.lock
 include scripts/smoke_wheel.py
 recursive-include tests/fixtures *.html
+
+include zensical.toml scripts/docs_reference.py
+recursive-include docs *.md
