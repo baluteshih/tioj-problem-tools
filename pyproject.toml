@@ -35,6 +35,10 @@ dev = [
     "ruff==0.17.6",
 ]
 
+docs = [
+    "zensical",
+]
+
 [project.scripts]
 tioj = "tioj_problem_tools.cli:app"
 
