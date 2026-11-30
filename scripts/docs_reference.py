@@ -2,44 +2,63 @@
 
 import argparse
 import json
-import re
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
 from typer.main import get_command
-from typer.testing import CliRunner
 
 from tioj_problem_tools.cli import app
 
 SCHEMAS = files("tioj_problem_tools").joinpath("resources", "configs.example")
-ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+
+
+def escape_cell(text: str) -> str:
+    """Keep help text and parameter names valid inside Markdown table cells."""
+    return " ".join(text.split()).replace("|", r"\|")
 
 
 def cli_reference() -> str:
-    """Capture the actual help of every registered Typer command."""
-    runner = CliRunner()
+    """Render help records from every Typer command without terminal formatting."""
     group = get_command(app)
+    root_context = group.make_context("tioj", [], resilient_parsing=True)
     sections = []
-    for name in [None, *group.commands]:
-        args = [name, "--help"] if name else ["--help"]
-        result = runner.invoke(
-            app,
-            args,
-            prog_name="tioj",
-            color=False,
-            terminal_width=100,
-            env={"NO_COLOR": "1", "COLUMNS": "100", "TERM": "dumb"},
+    for name, command in [(None, group), *group.commands.items()]:
+        context = (
+            root_context
+            if name is None
+            else command.make_context(
+                name, [], parent=root_context, resilient_parsing=True
+            )
         )
-        if result.exit_code:
-            raise RuntimeError(
-                f"Could not generate help for {name or 'tioj'}: {result.output}"
-            ) from result.exception
-        output = "\n".join(
-            line.rstrip() for line in ANSI.sub("", result.output).splitlines()
-        ).strip()
         label = f"tioj {name}" if name else "tioj"
-        sections.append(f"## `{label}`\n\n```text\n{output}\n```")
+        heading = f"## `{label}`"
+        usage = command.get_usage(context).strip()
+        help_text = command.help or ""
+        rows = [
+            "| Parameter | Required | Default | Description |",
+            "| --- | --- | --- | --- |",
+        ]
+        for param in command.get_params(context):
+            record = param.get_help_record(context)
+            if record is None:
+                continue
+            syntax, description = record
+            # Typer may suppress empty or false defaults in its help rendering.
+            # Show them explicitly while leaving hidden/default-free options alone.
+            default = (
+                value(param.default)
+                if not param.required and getattr(param, "show_default", False)
+                else "—"
+            )
+            rows.append(
+                f"| `{escape_cell(syntax)}` | {'Yes' if param.required else 'No'} | {default} | {escape_cell(description)} |"
+            )
+        parts = [heading, f"```text\n{usage}\n```"]
+        if help_text:
+            parts.append(help_text)
+        parts.append("\n".join(rows))
+        sections.append("\n\n".join(parts))
     return "\n\n".join(sections)
 
 
