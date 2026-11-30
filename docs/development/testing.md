@@ -22,4 +22,4 @@ uv build
 
 This builds a source distribution and wheel. CI installs the wheel into a fresh virtual environment, runs `scripts/smoke_wheel.py`, and uploads distribution artifacts. The smoke checks exercise the CLI, configuration creation without overwrites, offline problem validation, and bundled header expansion outside the checkout.
 
-The project does not publish to PyPI. Formal versions and downloadable wheels are distributed through GitHub Releases.
+The project does not publish to PyPI. Formal versions and downloadable wheels are distributed through GitHub Releases. See [releasing](releasing.md) for the release process.

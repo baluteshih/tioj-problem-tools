@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/release.yml
+      - CHANGELOG.md
+      - src/tioj_problem_tools/__init__.py
+      - scripts/release.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Validate and build release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate annotated release tag
+        if: github.ref_type == 'tag'
+        run: |
+          test "$(git cat-file -t "$GITHUB_REF")" = tag
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          python-version: '3.11'
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked --group docs
+      - name: Validate version and release notes
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            uv run --locked python scripts/release.py --tag "$GITHUB_REF_NAME" --notes-file release-notes.md
+          else
+            uv run --locked python scripts/release.py --notes-file release-notes.md
+          fi
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked pytest
+      - run: uv run --locked python scripts/docs_reference.py --check
+      - run: uv run --locked --group docs zensical build --strict
+      - run: test -s site/index.html
+      - run: uv build
+      - name: Verify installed wheel
+        run: |
+          uv venv --python 3.11 "$RUNNER_TEMP/tioj-release-venv"
+          uv pip install --python "$RUNNER_TEMP/tioj-release-venv/bin/python" dist/*.whl
+          uv pip check --python "$RUNNER_TEMP/tioj-release-venv/bin/python"
+          "$RUNNER_TEMP/tioj-release-venv/bin/python" scripts/smoke_wheel.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-distributions
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            release-notes.md
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-distributions
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md dist/*.whl dist/*.tar.gz

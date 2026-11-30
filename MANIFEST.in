@@ -4,3 +4,5 @@ recursive-include tests/fixtures *.html
 
 include zensical.toml scripts/docs_reference.py
 recursive-include docs *.md
+
+include CHANGELOG.md scripts/release.py

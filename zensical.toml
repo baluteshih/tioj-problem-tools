@@ -30,6 +30,7 @@ nav = [
         { "Contributing" = "development/contributing.md" },
         { "Architecture" = "development/architecture.md" },
         { "Testing" = "development/testing.md" },
+        { "Releasing" = "development/releasing.md" },
     ] },
     { "Troubleshooting" = "troubleshooting.md" },
 ]

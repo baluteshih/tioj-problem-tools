@@ -12,8 +12,11 @@ For usage scenarios, start with the [quickstart](../getting-started/quickstart.m
 Usage: tioj [OPTIONS] COMMAND [ARGS]...
 ```
 
+Prepare TPS-format problems and work with TIOJ.
+
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |
+| `--version` | No | `false` | Show the installed version and exit. |
 | `--install-completion` | No | `null` | Install completion for the current shell. |
 | `--show-completion` | No | `null` | Show completion for the current shell, to copy it or customize the installation. |
 | `--help` | No | — | Show this message and exit. |
