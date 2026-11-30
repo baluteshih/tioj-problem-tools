@@ -9,25 +9,21 @@ To be short, tioj-problem-tools parses TPS-format problem directories and uses t
 
 ## Installation
 
-Use Python 3.11 or newer. Install directly from GitHub with [pipx](https://pipx.pypa.io/):
+Use Python 3.11 or newer. The recommended installation tool is [uv](https://docs.astral.sh/uv/).
+Install directly from GitHub:
 
 ```bash
-pipx install 'git+https://github.com/baluteshih/tioj-problem-tools.git'
+uv tool install 'git+https://github.com/baluteshih/tioj-problem-tools.git'
 ```
 
 The project is not published to PyPI. Once a release is available, you can install a specific
-Git tag or download its wheel from GitHub Releases and install it with `pipx install <wheel-file>`.
+Git tag or download its wheel from GitHub Releases and install it with `uv tool install <wheel-file>`.
+`pipx install` and standard pip installation remain alternatives for users without uv.
 
-For a source checkout or development installation, use a virtual environment:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-```
-
-On Windows, activate the environment with `.venv\Scripts\activate` instead. The legacy
-`python -m pip install -r requirement.txt` command also works from the repository root.
+For a source checkout, use `uv sync` to create the project environment and install dependencies
+from the tracked lockfile. Run the tools with `uv run tioj`, or activate `.venv` if preferred.
+The legacy `python -m pip install -r requirement.txt` command also works from the repository root
+inside a virtual environment.
 
 ## Usage
 
@@ -121,20 +117,20 @@ separated by commas, the way TIOJ itself stores them.
 
 ## Development
 
-Install the optional development dependencies in the virtual environment:
+Sync the project environment and run the development tools:
 
 ```bash
-python -m pip install -e '.[dev]'
+uv sync --locked
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked pytest
+uv run --locked pytest --cov=tioj_problem_tools --cov-report=term-missing
 ```
 
-The development tools are configured in `pyproject.toml`:
-
-```bash
-ruff check .
-ruff format --check .
-python -m pytest
-python -m pytest --cov=tioj_problem_tools --cov-report=term-missing
-```
+Runtime dependencies and the development dependency group are defined in `pyproject.toml`.
+Commit `uv.lock` whenever dependencies change; use `uv lock --upgrade` when deliberately updating
+locked versions. Developers using standard pip can install with `python -m pip install -e . --group dev`
+(with pip 25.1 or newer) in a virtual environment.
 
 Tests use example settings, temporary TPS problem directories, static HTML fixtures, and
 mocked HTTP interactions. No TIOJ account or local configuration is required. The test suite
@@ -144,7 +140,7 @@ GitHub Actions runs the test suite and produces coverage reports on Python 3.11 
 pull requests and pushes to `main`. All Python source and test code must pass Ruff lint and
 formatting checks. Coverage is reported without a minimum threshold for now.
 
-Build and validate the Python distributions with `python -m build`. CI installs the wheel in a
+Build and validate the Python distributions with `uv build`. CI installs the wheel in a
 new environment and checks the CLI, configuration setup, and bundled resources from outside the
 checkout. The project does not publish to PyPI.
 

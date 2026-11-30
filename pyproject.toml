@@ -28,9 +28,8 @@ dependencies = [
 Repository = "https://github.com/baluteshih/tioj-problem-tools"
 Issues = "https://github.com/baluteshih/tioj-problem-tools/issues"
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
-    "build>=1",
     "pytest>=8",
     "pytest-cov>=7",
     "ruff==0.17.6",
