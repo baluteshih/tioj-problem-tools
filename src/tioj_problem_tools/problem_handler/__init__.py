@@ -1,4 +1,4 @@
-"""Operations for validating and managing TPS-format problems."""
+"""Operations for validating and managing TIOJ problems."""
 
 from .clean_sample import clean_sample
 from .clean_subtasks_data import clean_subtasks_data

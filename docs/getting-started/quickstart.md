@@ -4,7 +4,7 @@ This walkthrough assumes you have [installed the CLI](installation.md) and [conf
 
 ## 1. Prepare and verify
 
-Point the tool at your local TPS problem directory. The directory must contain the relevant JSON files, `gen/data`, and paired testcase files. See [problem format](../guides/problem-format.md) for a minimal example.
+Point the tool at your local TPS problem directory. The directory must contain the relevant JSON files, `gen/data`, and paired testcase files. See [problem format](../guides/problem-format.md) for a minimal TPS example. For a [TMT CMS batch package](../reference/path-settings.md#tmt-cms-batch-packages), run `tmt gen` and pass `--format tmt` when verifying or uploading.
 
 ```bash
 tioj verify-problem ./apple

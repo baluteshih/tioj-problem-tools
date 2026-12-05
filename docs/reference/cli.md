@@ -12,7 +12,7 @@ For usage scenarios, start with the [quickstart](../getting-started/quickstart.m
 Usage: tioj [OPTIONS] COMMAND [ARGS]...
 ```
 
-Prepare TPS-format problems and work with TIOJ.
+Prepare TPS and TMT CMS batch problems and work with TIOJ.
 
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |
@@ -102,10 +102,10 @@ Delete a submission from TIOJ. Need admin permission.
 ## `tioj upload-problem`
 
 ```text
-Usage: tioj upload-problem [OPTIONS] {tps_dir} [problem_id]
+Usage: tioj upload-problem [OPTIONS] {prob_dir} [problem_id]
 ```
 
-Upload a problem directory in tps format to TIOJ. Need admin permission.
+Upload a TPS or TMT CMS batch problem directory to TIOJ. Need admin permission.
 
 Every part is uploaded by default. Passing --update-* uploads only the mentioned parts,
 while passing --no-update-* uploads everything but the mentioned parts. Mixing the two
@@ -113,42 +113,45 @@ styles is an error.
 
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |
-| `tps_dir <dir>` | Yes | — | Path to the tps directory. [required] |
+| `prob_dir <dir>` | Yes | — | Path to a TPS or TMT CMS batch problem directory. [required] |
 | `problem_id <str>` | No | `""` | The corresponding TIOJ problem id. Leave blank if you want to use 'tioj_problem_id' in problem.json; Use 'new' to upload the problem to a new empty problem. |
-| `--update-metadata / --no-update-metadata` | No | `null` | Update the metadata in problem.json and the statements. |
+| `--format <auto\|tps\|tmt>` | No | `"auto"` | Problem package format. Auto prefers TPS metadata when both are present. [default: auto] |
+| `--update-metadata / --no-update-metadata` | No | `null` | Update the problem metadata and statements. |
 | `--update-sample / --no-update-sample` | No | `null` | Update the sample testcases. |
 | `--update-checker / --no-update-checker` | No | `null` | Update the checker. |
 | `--update-grader / --no-update-grader` | No | `null` | Update the header and grader. |
 | `--update-testdata / --no-update-testdata` | No | `null` | Update the testcases. --no-update-testdata will give an effective speed up when you don't want to update testcases. |
 | `--update-subtasks-data / --no-update-subtasks-data` | No | `null` | Update the subtasks' data. |
-| `--clear-missing-statements` | No | `false` | Clear a statement field on TIOJ when the tps directory has no file for it, instead of leaving whatever TIOJ already holds there. |
+| `--clear-missing-statements` | No | `false` | Clear a statement field on TIOJ when the problem directory has no file for it, instead of leaving whatever TIOJ already holds there. |
 | `--help` | No | — | Show this message and exit. |
 
 ## `tioj verify-problem`
 
 ```text
-Usage: tioj verify-problem [OPTIONS] {tps_dir}
+Usage: tioj verify-problem [OPTIONS] {prob_dir}
 ```
 
-Verify that a problem directory has a valid tps format, which is ready to be uploaded to TIOJ.
+Verify a TPS or TMT CMS batch directory before uploading to TIOJ.
 
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |
-| `tps_dir <dir>` | Yes | — | Path to the tps directory. [required] |
+| `prob_dir <dir>` | Yes | — | Path to a TPS or TMT CMS batch problem directory. [required] |
+| `--format <auto\|tps\|tmt>` | No | `"auto"` | Problem package format. Auto prefers TPS metadata when both are present. [default: auto] |
 | `--help` | No | — | Show this message and exit. |
 
 ## `tioj update-testcase`
 
 ```text
-Usage: tioj update-testcase [OPTIONS] {tps_dir} [problem_id]
+Usage: tioj update-testcase [OPTIONS] {prob_dir} [problem_id]
 ```
 
 Update the testcase of a problem only. Need admin permission.
 
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |
-| `tps_dir <dir>` | Yes | — | Path to the tps directory. [required] |
+| `prob_dir <dir>` | Yes | — | Path to a TPS or TMT CMS batch problem directory. [required] |
 | `problem_id <str>` | No | `""` | The corresponding TIOJ problem id. Leave blank if you want to use 'tioj_problem_id' in problem.json. |
+| `--format <auto\|tps\|tmt>` | No | `"auto"` | Problem package format. Auto prefers TPS metadata when both are present. [default: auto] |
 | `--update-file / --no-update-file` | No | `true` | Whether you want to update the input and output file. You can turn on --no-update-file to speed up if you only need to update the metadata (e.g., time limit) of the testcases. [default: update-file] |
 | `--help` | No | — | Show this message and exit. |
 

@@ -1,5 +1,6 @@
 from contextlib import closing
 from pathlib import Path
+from typing import Annotated
 
 import typer
 from rich import print as rich_print
@@ -11,6 +12,7 @@ from tioj_problem_tools import __version__, env
 from tioj_problem_tools.config import init_config as initialize_config
 from tioj_problem_tools.config import require_configuration, settings
 from tioj_problem_tools.exceptions import TIOJError
+from tioj_problem_tools.problem_handler.problem import ProblemFormat
 from tioj_problem_tools.session import open_session
 from tioj_problem_tools.submit import get_compilers, submit_submission
 
@@ -27,6 +29,14 @@ class ErrorHandlingGroup(TyperGroup):
 
 
 app = typer.Typer(cls=ErrorHandlingGroup)
+
+ProblemFormatOption = Annotated[
+    ProblemFormat,
+    typer.Option(
+        "--format",
+        help="Problem package format. Auto prefers TPS metadata when both are present.",
+    ),
+]
 
 
 def show_version(value: bool) -> None:
@@ -45,7 +55,7 @@ def main(
         help="Show the installed version and exit.",
     ),
 ) -> None:
-    """Prepare TPS-format problems and work with TIOJ."""
+    """Prepare TPS and TMT CMS batch problems and work with TIOJ."""
 
 
 @app.command()
@@ -181,15 +191,19 @@ def delete_submission(
 
 @app.command()
 def upload_problem(
-    tps_dir: Path = typer.Argument(
-        ..., exists=True, file_okay=False, help="Path to the tps directory."
+    prob_dir: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=False,
+        help="Path to a TPS or TMT CMS batch problem directory.",
     ),
     problem_id: str = typer.Argument(
         "",
         help="The corresponding TIOJ problem id. Leave blank if you want to use 'tioj_problem_id' in problem.json; Use 'new' to upload the problem to a new empty problem.",
     ),
+    problem_format: ProblemFormatOption = ProblemFormat.AUTO,
     update_metadata: bool | None = typer.Option(
-        None, help="Update the metadata in problem.json and the statements."
+        None, help="Update the problem metadata and statements."
     ),
     update_sample: bool | None = typer.Option(
         None, help="Update the sample testcases."
@@ -208,11 +222,11 @@ def upload_problem(
     clear_missing_statements: bool = typer.Option(
         False,
         "--clear-missing-statements",
-        help="Clear a statement field on TIOJ when the tps directory has no file for it, instead of leaving whatever TIOJ already holds there.",
+        help="Clear a statement field on TIOJ when the problem directory has no file for it, instead of leaving whatever TIOJ already holds there.",
     ),
 ):
     """
-    Upload a problem directory in tps format to TIOJ. Need admin permission.
+    Upload a TPS or TMT CMS batch problem directory to TIOJ. Need admin permission.
 
     Every part is uploaded by default. Passing --update-* uploads only the mentioned parts,
     while passing --no-update-* uploads everything but the mentioned parts. Mixing the two
@@ -230,9 +244,11 @@ def upload_problem(
     )
 
     with closing(open_session(require_admin=True)) as tioj:
-        helper.throw_status(f"Uploading problem {problem_id} to TIOJ with {tps_dir}...")
+        helper.throw_status(
+            f"Uploading problem {problem_id} to TIOJ with {prob_dir}..."
+        )
         problem, problem_id = problem_handler.init_problem(
-            tps_dir, problem_id, tioj, settings
+            prob_dir, problem_id, tioj, settings, problem_format=problem_format
         )
 
         if update["metadata"]:
@@ -268,26 +284,34 @@ def upload_problem(
 
 @app.command()
 def verify_problem(
-    tps_dir: Path = typer.Argument(
-        ..., exists=True, file_okay=False, help="Path to the tps directory."
+    prob_dir: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=False,
+        help="Path to a TPS or TMT CMS batch problem directory.",
     ),
+    problem_format: ProblemFormatOption = ProblemFormat.AUTO,
 ):
     """
-    Verify that a problem directory has a valid tps format, which is ready to be uploaded to TIOJ.
+    Verify a TPS or TMT CMS batch directory before uploading to TIOJ.
     """
     require_configuration(settings)
-    problem_handler.Problem(tps_dir, settings)
+    problem_handler.Problem(prob_dir, settings, problem_format=problem_format)
 
 
 @app.command()
 def update_testcase(
-    tps_dir: Path = typer.Argument(
-        ..., exists=True, file_okay=False, help="Path to the tps directory."
+    prob_dir: Path = typer.Argument(
+        ...,
+        exists=True,
+        file_okay=False,
+        help="Path to a TPS or TMT CMS batch problem directory.",
     ),
     problem_id: str = typer.Argument(
         "",
         help="The corresponding TIOJ problem id. Leave blank if you want to use 'tioj_problem_id' in problem.json.",
     ),
+    problem_format: ProblemFormatOption = ProblemFormat.AUTO,
     update_file: bool = typer.Option(
         True,
         help="Whether you want to update the input and output file. You can turn on --no-update-file to speed up if you only need to update the metadata (e.g., time limit) of the testcases.",
@@ -298,7 +322,7 @@ def update_testcase(
     """
     with closing(open_session(require_admin=True)) as tioj:
         problem, problem_id = problem_handler.init_problem(
-            tps_dir, problem_id, tioj, settings
+            prob_dir, problem_id, tioj, settings, problem_format=problem_format
         )
 
         problem_handler.update_testcase(

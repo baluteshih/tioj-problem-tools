@@ -1,6 +1,6 @@
 [project]
 site_name = "TIOJ Problem Tools"
-site_description = "Prepare, verify, and upload TPS-format problems to TIOJ."
+site_description = "Prepare, verify, and upload TPS and TMT CMS batch problems to TIOJ."
 site_url = "https://baluteshih.github.io/tioj-problem-tools/"
 repo_url = "https://github.com/baluteshih/tioj-problem-tools"
 repo_name = "baluteshih/tioj-problem-tools"

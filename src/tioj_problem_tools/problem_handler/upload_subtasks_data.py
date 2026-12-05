@@ -21,7 +21,7 @@ def statement_filter(content: str, problem_id: str, problem: Problem) -> str:
 def upload_subtasks_data(
     problem: Problem, problem_id: str, tioj: TIOJSession, settings: Dynaconf
 ) -> None:
-    """Update the subtasks' data of a tps problem to a TIOJ problem.
+    """Replace the subtask definitions on a TIOJ problem.
 
     Requires admin permission.
     """

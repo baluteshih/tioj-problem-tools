@@ -7,18 +7,38 @@ from dynaconf import Dynaconf
 from jsonschema import validate
 
 import tioj_problem_tools.helper as helper
+from tioj_problem_tools.problem_handler.problem_format import (
+    ProblemFormat,
+    resolve_problem_format,
+)
+from tioj_problem_tools.problem_handler.read_tmt import read_tmt_metadata
 
 if TYPE_CHECKING:
     from tioj_problem_tools.problem_handler.problem import Problem
 
 
-def verify_metadata(problem: Problem, settings: Dynaconf) -> None:
-    """Parse and verify problem.json of a tps problem and store it in the problem
-    structure.
-    """
-    helper.throw_status("Parsing problem.json...")
+def verify_metadata(
+    problem: Problem,
+    settings: Dynaconf,
+    *,
+    problem_format: ProblemFormat = ProblemFormat.AUTO,
+) -> ProblemFormat:
+    """Identify the package and read its normalized upload metadata."""
+    problem_format, metadata_path = resolve_problem_format(
+        problem.full_path(""), settings, problem_format
+    )
+    helper.throw_status(f"Reading problem as {problem_format.value.upper()}...")
+    helper.throw_status(f"Parsing {metadata_path.name}...")
 
-    problem.metadata = helper.read_json(problem.full_path(settings.path.metadata))
+    if problem_format == ProblemFormat.TMT:
+        problem.metadata, problem.input_suffix, problem.output_suffix = (
+            read_tmt_metadata(metadata_path, settings)
+        )
+    else:
+        problem.metadata = helper.read_json(metadata_path)
+        problem.input_suffix = settings.path.input_suffix
+        problem.output_suffix = settings.path.output_suffix
+
     schema = helper.read_json(settings.default.metadata_schema)
     try:
         validate(instance=problem.metadata, schema=schema)
@@ -46,3 +66,5 @@ def verify_metadata(problem: Problem, settings: Dynaconf) -> None:
 
     if problem.metadata["title"] == "":
         helper.throw_warning("Empty title.")
+
+    return problem_format

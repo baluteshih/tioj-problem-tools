@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TMT CMS batch metadata consumed by tioj-problem-tools",
+  "type": "object",
+  "required": ["short_name", "title", "judge_convention", "problem_type", "input_extension", "output_extension", "solution"],
+  "properties": {
+    "short_name": {"type": "string", "minLength": 1},
+    "title": {"type": "string"},
+    "judge_convention": {"const": "cms"},
+    "problem_type": {"const": "batch"},
+    "input_extension": {"$ref": "#/$defs/extension"},
+    "output_extension": {"$ref": "#/$defs/extension"},
+    "solution": {
+      "type": "object",
+      "required": ["type", "time_limit", "memory_limit", "output_limit"],
+      "properties": {
+        "type": {"const": "default"},
+        "time_limit": {"type": "string"},
+        "memory_limit": {"type": "string"},
+        "output_limit": {"type": "string"}
+      }
+    },
+    "checker": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {"const": "default"},
+        "arguments": {"enum": ["", null]}
+      }
+    }
+  },
+  "$defs": {
+    "extension": {"type": "string", "pattern": "^\\.[\\w.-]+$"}
+  }
+}
