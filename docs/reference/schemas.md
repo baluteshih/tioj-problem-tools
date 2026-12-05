@@ -49,16 +49,20 @@ See [problem format](../guides/problem-format.md) for complete examples. Custom 
 
 ## TMT `problem.yaml`
 
-TMT uses a bundled JSON Schema by default. To replace it, save a custom JSON
-Schema in your configuration directory and add this entry under the existing
+Run `tioj init-config` and edit `tmt_metadata.schema` directly in the
+configuration directory reported by the command. You can also run it on an
+existing configuration directory to add the schema. Existing files are
+preserved.
+
+To use a different file, add this optional entry under the existing
 `[default]` section of `default_settings.toml`.
 
 ```toml
 [default]
-tmt_metadata_schema = "{CONFIGS_DIR}/tmt_metadata.schema"
+tmt_metadata_schema = "{CONFIGS_DIR}/my-tmt.schema"
 ```
 
-Use the bundled `src/tioj_problem_tools/resources/tmt_metadata.schema` as a
-starting point. You can also specify an absolute path. Remove the setting to
-restore the bundled schema. The importer's CMS batch, checker, grader, and
+An absolute path also works. Without an explicit path, the importer uses
+`tmt_metadata.schema` in the configuration directory if present, or the
+bundled schema otherwise. The importer's CMS batch, checker, grader, and
 testcase restrictions still apply with a custom schema.

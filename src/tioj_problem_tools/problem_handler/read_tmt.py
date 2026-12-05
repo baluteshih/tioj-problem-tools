@@ -22,10 +22,14 @@ if TYPE_CHECKING:
 
 
 def read_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
-    schema_path = (
-        settings.default.get("tmt_metadata_schema")
-        or "{RESOURCES_DIR}/tmt_metadata.schema"
-    )
+    local_schema = "{CONFIGS_DIR}/tmt_metadata.schema"
+    schema_path = settings.default.get("tmt_metadata_schema")
+    if not schema_path:
+        schema_path = (
+            local_schema
+            if Path(helper.expand_settings_variable(local_schema)).exists()
+            else "{RESOURCES_DIR}/configs.example/tmt_metadata.schema"
+        )
     try:
         schema = json.loads(helper.read_file(schema_path))
     except ValueError as exc:

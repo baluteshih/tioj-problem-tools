@@ -133,11 +133,13 @@ def test_tmt_yaml_schema_reports_nested_field(cms_package, settings):
         Problem(cms_package, settings)
 
 
-def test_tmt_schema_override(cms_package, settings, monkeypatch):
+@pytest.mark.parametrize("explicit", [False, True])
+def test_tmt_schema_override(cms_package, settings, monkeypatch, explicit):
     monkeypatch.setattr("tioj_problem_tools.env.CONFIGS_DIR", str(cms_package))
-    schema = cms_package / "custom.schema"
+    schema = cms_package / ("custom.schema" if explicit else "tmt_metadata.schema")
     schema.write_text('{"properties": {"title": {"const": "Custom title"}}}')
-    settings.default.tmt_metadata_schema = "{CONFIGS_DIR}/custom.schema"
+    if explicit:
+        settings.default.tmt_metadata_schema = "{CONFIGS_DIR}/custom.schema"
 
     with pytest.raises(TIOJError, match="title.*Custom title"):
         Problem(cms_package, settings)
