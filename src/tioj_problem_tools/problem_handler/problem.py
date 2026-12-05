@@ -5,7 +5,7 @@ from dynaconf import Dynaconf
 
 from tioj_problem_tools import helper
 from tioj_problem_tools.problem_handler.problem_format import ProblemFormat
-from tioj_problem_tools.problem_handler.read_tmt import read_tmt_data
+from tioj_problem_tools.problem_handler.read_tmt import read_tmt_recipe
 from tioj_problem_tools.problem_handler.verify_metadata import verify_metadata
 from tioj_problem_tools.problem_handler.verify_sample import verify_sample
 from tioj_problem_tools.problem_handler.verify_solutions import verify_solutions
@@ -43,14 +43,15 @@ class Problem:
         )
 
     def _read_data(self, settings: Dynaconf, problem_format: ProblemFormat) -> None:
+        samples, testdata = None, None
         if problem_format == ProblemFormat.TMT:
-            read_tmt_data(self, settings)
-            return
+            samples, testdata = read_tmt_recipe(self, settings)
 
-        verify_sample(self, settings)
-        verify_solutions(self, settings)
-        verify_subtasks(self, settings)
-        verify_testdata(self, settings)
+        verify_sample(self, settings, expected=samples)
+        verify_solutions(self, settings, problem_format=problem_format)
+        if problem_format == ProblemFormat.TPS:
+            verify_subtasks(self, settings)
+        verify_testdata(self, settings, expected=testdata)
 
     def full_path(self, path: str) -> str:
         return os.path.join(self.prob_directory, path)

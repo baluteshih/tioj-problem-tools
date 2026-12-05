@@ -96,7 +96,10 @@ def limit(value: str, units: dict[str, float]) -> float:
     raise ValueError(f"invalid resource limit {value!r}")
 
 
-def read_tmt_data(problem: Problem, settings: Dynaconf) -> None:
+def read_tmt_recipe(
+    problem: Problem, settings: Dynaconf
+) -> tuple[list[str], list[str]]:
+    """Read subtask data and return the expected sample and testcase paths."""
     recipe = problem.full_path(settings.path.get("tmt_recipe", "recipe"))
     try:
         groups = parse_recipe(helper.read_file(recipe))
@@ -137,19 +140,12 @@ def read_tmt_data(problem: Problem, settings: Dynaconf) -> None:
         raise TIOJError("TMT CMS testcases must all belong to declared subtasks")
 
     directory = Path(problem.full_path(settings.path.get("tmt_testcases", "testcases")))
-    for name in sorted(all_tests):
-        for suffix in (problem.input_suffix, problem.output_suffix):
-            file = directory / (name + suffix)
-            if not file.is_file():
-                raise TIOJError(
-                    f"Missing generated testcase: {file}. Run tmt gen first."
-                )
-
     samples = set()
     for name in ("sample", "samples"):
         if name in groups and groups[name].score in (None, 0):
             samples.update(mapping.tests_map[name])
-    problem.testdata = [str(directory / name) for name in sorted(all_tests)]
-    problem.samples = [str(directory / name) for name in sorted(samples)]
     problem.subtasks = {"subtasks": subtasks}
     problem.mapping = mapping
+    return [str(directory / name) for name in samples], [
+        str(directory / name) for name in all_tests
+    ]

@@ -62,6 +62,11 @@ relationships. It publishes a group named `sample` or `samples` as samples
 when it is a testset or a zero-point subtask. Provide Markdown files using the
 existing statement path settings if you want to upload statement text.
 
+If a TMT package includes `verdicts.yaml`, verification checks the structure
+of the solution declarations. The file is optional for uploading generated
+testcases. Use `tmt verify verdicts` to check the complete verdict rules and run
+solutions.
+
 TMT's memory limit is sent as RSS with VSS disabled. A TMT output limit of
 `unlimited` is sent as a finite 1 GiB limit by default, subject to the judge's
 own limits. The following optional settings override TMT-specific defaults.
@@ -70,6 +75,7 @@ own limits. The following optional settings override TMT-specific defaults.
 [path]
 tmt_metadata = "problem.yaml"
 tmt_recipe = "recipe"
+tmt_verdicts = "verdicts.yaml"
 tmt_testcases = "testcases"
 tmt_unlimited_output_limit = "1 GiB"
 ```

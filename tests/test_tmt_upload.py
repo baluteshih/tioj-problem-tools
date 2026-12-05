@@ -106,7 +106,7 @@ def test_cms_cli_upload(cms_package, settings, tioj_client, monkeypatch):
 
 def test_cms_missing_answer(cms_package, settings):
     (cms_package / "testcases/3-full-1.ans").unlink()
-    with pytest.raises(TIOJError, match="Missing generated testcase"):
+    with pytest.raises(TIOJError, match="Missing testcase file"):
         Problem(cms_package, settings)
 
 
@@ -162,4 +162,26 @@ def test_tmt_invalid_custom_schema(cms_package, settings):
     schema.write_text('{"type": "unknown"}')
     settings.default.tmt_metadata_schema = str(schema)
     with pytest.raises(TIOJError, match=r"invalid\.schema: invalid JSON Schema"):
+        Problem(cms_package, settings)
+
+
+def test_cms_verdict_declarations(cms_package, settings):
+    (cms_package / "verdicts.yaml").write_text(
+        """
+- filename: correct.cpp
+  verdict: accepted
+- filename: partial.cpp
+  verdict:
+    must: partial
+    never: wrong-answer
+"""
+    )
+    problem = Problem(cms_package, settings)
+    assert problem.solutions["correct.cpp"]["verdict"] == "accepted"
+    assert problem.solutions["partial.cpp"]["verdict"]["must"] == "partial"
+
+
+def test_cms_rejects_invalid_verdict_declaration(cms_package, settings):
+    (cms_package / "verdicts.yaml").write_text("- filename: missing-verdict.cpp\n")
+    with pytest.raises(TIOJError, match=r"verdicts\.yaml: .*needs a verdict rule"):
         Problem(cms_package, settings)

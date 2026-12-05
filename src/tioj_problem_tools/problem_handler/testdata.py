@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
+from glob import glob
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO
 
 from dynaconf import Dynaconf
@@ -12,6 +14,26 @@ from tioj_problem_tools.exceptions import TIOJError
 
 if TYPE_CHECKING:
     from tioj_problem_tools.problem_handler.problem import Problem
+
+
+def verify_testcase_pairs(
+    problem: Problem, *, pattern: str = "", expected: Iterable[str] | None = None
+) -> list[str]:
+    """Verify both files for every discovered or explicitly expected testcase."""
+    suffixes = problem.input_suffix, problem.output_suffix
+    if expected is None:
+        expected = {
+            path.removesuffix(suffix)
+            for suffix in suffixes
+            for path in glob(pattern + suffix)
+        }
+    stems = sorted(expected)
+    for stem in stems:
+        for suffix in suffixes:
+            file = Path(stem + suffix)
+            if not file.is_file():
+                raise TIOJError(f"Missing testcase file: {file}")
+    return stems
 
 
 def testcase_limits(metadata: Mapping[str, Any], settings: Dynaconf) -> dict[str, str]:

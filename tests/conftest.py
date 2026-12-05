@@ -78,4 +78,8 @@ def problem_dir(tmp_path):
 
 @pytest.fixture
 def problem(problem_dir):
-    return SimpleNamespace(full_path=lambda name: str(problem_dir / name))
+    return SimpleNamespace(
+        full_path=lambda name: str(problem_dir / name),
+        input_suffix=".in",
+        output_suffix=".out",
+    )
