@@ -63,7 +63,8 @@ when it is a testset or a zero-point subtask. Provide Markdown files using the
 existing statement path settings if you want to upload statement text.
 
 If a TMT package includes `verdicts.yaml`, verification checks the structure
-of the solution declarations. The file is optional for uploading generated
+of the solution declarations against the [TMT verdict schema](schemas.md#tmt-verdictsyaml).
+The file is optional for uploading generated
 testcases. Use `tmt verify verdicts` to check the complete verdict rules and run
 solutions.
 

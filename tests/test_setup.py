@@ -108,6 +108,7 @@ def test_cli_init_config_and_missing_config(tmp_path):
     subprocess.run([*command, "init-config"], cwd=tmp_path, env=env, check=True)
     assert (directory / "metadata.schema").is_file()
     assert (directory / "tmt_metadata.schema").is_file()
+    assert (directory / "tmt_verdicts.schema").is_file()
     (directory / "default_settings.toml").write_text("# retained\n")
     subprocess.run([*command, "init-config"], cwd=tmp_path, env=env, check=True)
     assert (directory / "default_settings.toml").read_text() == "# retained\n"

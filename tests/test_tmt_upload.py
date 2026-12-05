@@ -172,16 +172,36 @@ def test_cms_verdict_declarations(cms_package, settings):
   verdict: accepted
 - filename: partial.cpp
   verdict:
-    must: partial
-    never: wrong-answer
+    must: wrong-answer
+    never: [accepted]
+  except:
+    - subtask: easy
+      verdict: [accepted]
+      score: {min: 0.25, max: 1}
 """
     )
     problem = Problem(cms_package, settings)
     assert problem.solutions["correct.cpp"]["verdict"] == "accepted"
-    assert problem.solutions["partial.cpp"]["verdict"]["must"] == "partial"
+    assert problem.solutions["partial.cpp"]["verdict"]["must"] == "wrong-answer"
 
 
 def test_cms_rejects_invalid_verdict_declaration(cms_package, settings):
     (cms_package / "verdicts.yaml").write_text("- filename: missing-verdict.cpp\n")
-    with pytest.raises(TIOJError, match=r"verdicts\.yaml: .*needs a verdict rule"):
+    with pytest.raises(
+        TIOJError, match=r"verdicts\.yaml: 0: 'verdict' is a required property"
+    ):
         Problem(cms_package, settings)
+
+
+def test_cms_uses_editable_verdicts_schema(cms_package, settings, monkeypatch):
+    monkeypatch.setattr("tioj_problem_tools.env.CONFIGS_DIR", str(cms_package))
+    (cms_package / "verdicts.yaml").write_text("[]")
+    (cms_package / "tmt_verdicts.schema").write_text('{"type": "array", "minItems": 1}')
+
+    with pytest.raises(TIOJError, match=r"verdicts\.yaml: root:"):
+        Problem(cms_package, settings)
+
+    override = cms_package / "custom-verdicts.schema"
+    override.write_text('{"type": "array"}')
+    settings.default.tmt_verdicts_schema = str(override)
+    assert Problem(cms_package, settings).solutions == {}

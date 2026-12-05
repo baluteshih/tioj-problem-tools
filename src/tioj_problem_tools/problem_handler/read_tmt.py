@@ -6,7 +6,7 @@ import json
 import math
 import re
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import jsonschema
 import yaml
@@ -21,14 +21,15 @@ if TYPE_CHECKING:
     from tioj_problem_tools.problem_handler.problem import Problem
 
 
-def read_tmt_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
-    local_schema = "{CONFIGS_DIR}/tmt_metadata.schema"
-    schema_path = settings.default.get("tmt_metadata_schema")
+def read_tmt_yaml(path: Path, settings: Dynaconf, schema_name: str) -> Any:
+    """Read a TMT YAML document using the configured or bundled JSON Schema."""
+    local_schema = f"{{CONFIGS_DIR}}/{schema_name}.schema"
+    schema_path = settings.default.get(f"{schema_name}_schema")
     if not schema_path:
         schema_path = (
             local_schema
             if Path(helper.expand_settings_variable(local_schema)).exists()
-            else "{RESOURCES_DIR}/configs.example/tmt_metadata.schema"
+            else f"{{RESOURCES_DIR}}/configs.example/{schema_name}.schema"
         )
     try:
         schema = json.loads(helper.read_file(schema_path))
@@ -38,6 +39,19 @@ def read_tmt_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
     try:
         config = yaml.safe_load(helper.read_file(path))
         jsonschema.validate(config, schema)
+        return config
+    except jsonschema.SchemaError as exc:
+        raise TIOJError(f"{schema_path}: invalid JSON Schema: {exc.message}") from exc
+    except jsonschema.ValidationError as exc:
+        field = ".".join(map(str, exc.absolute_path)) or "root"
+        raise TIOJError(f"{path}: {field}: {exc.message}") from exc
+    except yaml.YAMLError as exc:
+        raise TIOJError(f"{path}: {exc}") from exc
+
+
+def read_tmt_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
+    config = read_tmt_yaml(path, settings, "tmt_metadata")
+    try:
         if not isinstance(config, dict) or (
             config.get("judge_convention"),
             config.get("problem_type"),
@@ -78,12 +92,7 @@ def read_tmt_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
         ):
             raise ValueError("expected distinct input and output file extensions")
         return metadata, *suffixes
-    except jsonschema.SchemaError as exc:
-        raise TIOJError(f"{schema_path}: invalid JSON Schema: {exc.message}") from exc
-    except jsonschema.ValidationError as exc:
-        field = ".".join(map(str, exc.absolute_path)) or "root"
-        raise TIOJError(f"{path}: {field}: {exc.message}") from exc
-    except (yaml.YAMLError, KeyError, TypeError, ValueError) as exc:
+    except (KeyError, TypeError, ValueError) as exc:
         raise TIOJError(f"{path}: {exc}") from exc
 
 

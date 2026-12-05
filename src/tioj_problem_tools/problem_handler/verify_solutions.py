@@ -4,13 +4,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import jsonschema
-import yaml
 from dynaconf import Dynaconf
 from jsonschema import validate
 
 import tioj_problem_tools.helper as helper
 from tioj_problem_tools.exceptions import TIOJError
 from tioj_problem_tools.problem_handler.problem_format import ProblemFormat
+from tioj_problem_tools.problem_handler.read_tmt import read_tmt_yaml
 
 if TYPE_CHECKING:
     from tioj_problem_tools.problem_handler.problem import Problem
@@ -68,10 +68,7 @@ def verify_tmt_solutions(problem: Problem, settings: Dynaconf) -> None:
         return
 
     helper.throw_status(f"Parsing {path.name}...")
-    try:
-        entries = yaml.safe_load(helper.read_file(path))
-    except yaml.YAMLError as exc:
-        raise TIOJError(f"{path}: {exc}") from exc
+    entries = read_tmt_yaml(path, settings, "tmt_verdicts")
     if not isinstance(entries, list):
         raise TIOJError(f"{path}: expected a list of solution verdicts")
 
@@ -79,11 +76,8 @@ def verify_tmt_solutions(problem: Problem, settings: Dynaconf) -> None:
         if not isinstance(entry, dict):
             raise TIOJError(f"{path}: entry {index} must be a mapping")
         filename = entry.get("filename")
-        verdict = entry.get("verdict")
         if not isinstance(filename, str) or not filename.strip():
             raise TIOJError(f"{path}: entry {index} needs a filename")
         if filename in problem.solutions:
             raise TIOJError(f"{path}: duplicate solution {filename!r}")
-        if not isinstance(verdict, (str, list, dict)):
-            raise TIOJError(f"{path}: {filename!r} needs a verdict rule")
         problem.solutions[filename] = entry

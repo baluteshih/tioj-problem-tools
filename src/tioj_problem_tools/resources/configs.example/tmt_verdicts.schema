@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TMT solution verdict declarations",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["filename", "verdict"],
+    "properties": {
+      "filename": {"type": "string", "pattern": "\\S"},
+      "verdict": {"$ref": "#/$defs/verdict"},
+      "judge_verdict": {"type": ["string", "null"]},
+      "score": {"$ref": "#/$defs/score"},
+      "except": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["subtask", "verdict"],
+          "properties": {
+            "subtask": {
+              "oneOf": [
+                {"type": ["string", "integer"]},
+                {"type": "array", "items": {"type": ["string", "integer"]}}
+              ]
+            },
+            "verdict": {"$ref": "#/$defs/verdict"},
+            "score": {"$ref": "#/$defs/score"}
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "verdict_names": {
+      "oneOf": [
+        {"type": "string", "minLength": 1},
+        {"type": "array", "items": {"type": "string", "minLength": 1}}
+      ]
+    },
+    "required_verdicts": {
+      "allOf": [
+        {"$ref": "#/$defs/verdict_names"},
+        {"minItems": 1}
+      ]
+    },
+    "verdict": {
+      "oneOf": [
+        {"$ref": "#/$defs/required_verdicts"},
+        {
+          "type": "object",
+          "required": ["must"],
+          "properties": {
+            "must": {"$ref": "#/$defs/required_verdicts"},
+            "never": {"$ref": "#/$defs/verdict_names"}
+          }
+        }
+      ]
+    },
+    "score_number": {
+      "oneOf": [
+        {"type": "number"},
+        {"type": "string", "pattern": "^[-+]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][-+]?[0-9]+)?$"}
+      ]
+    },
+    "score": {
+      "oneOf": [
+        {"type": "null"},
+        {"$ref": "#/$defs/score_number"},
+        {
+          "type": "object",
+          "properties": {
+            "min": {"$ref": "#/$defs/score_number"},
+            "max": {"$ref": "#/$defs/score_number"},
+            "exact": {"$ref": "#/$defs/score_number"}
+          },
+          "not": {"anyOf": [{"required": ["exact", "min"]}, {"required": ["exact", "max"]}]}
+        }
+      ]
+    }
+  }
+}
