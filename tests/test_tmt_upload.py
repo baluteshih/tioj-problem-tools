@@ -131,3 +131,33 @@ def test_tmt_yaml_schema_reports_nested_field(cms_package, settings):
     )
     with pytest.raises(TIOJError, match=r"problem.yaml: solution\.memory_limit"):
         Problem(cms_package, settings)
+
+
+def test_tmt_schema_override(cms_package, settings, monkeypatch):
+    monkeypatch.setattr("tioj_problem_tools.env.CONFIGS_DIR", str(cms_package))
+    schema = cms_package / "custom.schema"
+    schema.write_text('{"properties": {"title": {"const": "Custom title"}}}')
+    settings.default.tmt_metadata_schema = "{CONFIGS_DIR}/custom.schema"
+
+    with pytest.raises(TIOJError, match="title.*Custom title"):
+        Problem(cms_package, settings)
+
+    problem_file = cms_package / "problem.yaml"
+    problem_file.write_text(problem_file.read_text().replace("CMS Sum", "Custom title"))
+    assert Problem(cms_package, settings).metadata["title"] == "Custom title"
+
+    problem_file.write_text(
+        problem_file.read_text().replace(
+            "judge_convention: cms", "judge_convention: icpc"
+        )
+    )
+    with pytest.raises(TIOJError, match="expected a TMT CMS batch problem"):
+        Problem(cms_package, settings)
+
+
+def test_tmt_invalid_custom_schema(cms_package, settings):
+    schema = cms_package / "invalid.schema"
+    schema.write_text('{"type": "unknown"}')
+    settings.default.tmt_metadata_schema = str(schema)
+    with pytest.raises(TIOJError, match=r"invalid\.schema: invalid JSON Schema"):
+        Problem(cms_package, settings)

@@ -51,7 +51,8 @@ tioj upload-problem --format tmt PATH new
 
 Pass an existing TIOJ problem ID instead of `new` to update a problem. The
 TMT metadata is parsed as YAML and checked against a JSON Schema for the
-fields this importer consumes.
+fields this importer consumes. See [TMT schema customization](schemas.md#tmt-problemyaml)
+for the optional override.
 
 Only CMS batch packages with standalone solutions and the default checker are
 supported. The importer selects the TIOJ `white-diff` comparator when uploading

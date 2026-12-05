@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import math
 import re
-from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -23,11 +22,33 @@ if TYPE_CHECKING:
 
 
 def read_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
+    schema_path = (
+        settings.default.get("tmt_metadata_schema")
+        or "{RESOURCES_DIR}/tmt_metadata.schema"
+    )
+    try:
+        schema = json.loads(helper.read_file(schema_path))
+    except ValueError as exc:
+        raise TIOJError(f"{schema_path}: invalid JSON Schema: {exc}") from exc
+
     try:
         config = yaml.safe_load(helper.read_file(path))
-        schema = files("tioj_problem_tools").joinpath("resources/tmt_metadata.schema")
-        jsonschema.validate(config, json.loads(schema.read_text(encoding="utf-8")))
+        jsonschema.validate(config, schema)
+        if not isinstance(config, dict) or (
+            config.get("judge_convention"),
+            config.get("problem_type"),
+        ) != ("cms", "batch"):
+            raise ValueError("expected a TMT CMS batch problem")
         solution = config["solution"]
+        if solution["type"] != "default":
+            raise ValueError("only standalone solutions are supported")
+        checker = config.get("checker", {"type": "default"})
+        if (
+            not isinstance(checker, dict)
+            or checker.get("type") != "default"
+            or checker.get("arguments")
+        ):
+            raise ValueError("expected the default CMS checker without arguments")
 
         time = limit(solution["time_limit"], {"s": 1, "ms": 0.001})
         units = {"M": 1, "MiB": 1, "G": 1024, "GiB": 1024}
@@ -47,9 +68,14 @@ def read_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
             ),
         }
         suffixes = config["input_extension"], config["output_extension"]
-        if suffixes[0] == suffixes[1]:
+        if suffixes[0] == suffixes[1] or any(
+            not isinstance(suffix, str) or not re.fullmatch(r"\.[\w.-]+", suffix)
+            for suffix in suffixes
+        ):
             raise ValueError("expected distinct input and output file extensions")
         return metadata, *suffixes
+    except jsonschema.SchemaError as exc:
+        raise TIOJError(f"{schema_path}: invalid JSON Schema: {exc.message}") from exc
     except jsonschema.ValidationError as exc:
         field = ".".join(map(str, exc.absolute_path)) or "root"
         raise TIOJError(f"{path}: {field}: {exc.message}") from exc
