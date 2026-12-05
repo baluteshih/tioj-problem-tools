@@ -19,6 +19,10 @@ def verify_metadata(problem: Problem, settings: Dynaconf) -> None:
     helper.throw_status("Parsing problem.json...")
 
     problem.metadata = helper.read_json(problem.full_path(settings.path.metadata))
+    validate_metadata(problem, settings)
+
+
+def validate_metadata(problem: Problem, settings: Dynaconf) -> None:
     schema = helper.read_json(settings.default.metadata_schema)
     try:
         validate(instance=problem.metadata, schema=schema)

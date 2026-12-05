@@ -182,14 +182,17 @@ def delete_submission(
 @app.command()
 def upload_problem(
     tps_dir: Path = typer.Argument(
-        ..., exists=True, file_okay=False, help="Path to the tps directory."
+        ...,
+        exists=True,
+        file_okay=False,
+        help="Path to a TPS or TMT CMS batch problem directory.",
     ),
     problem_id: str = typer.Argument(
         "",
         help="The corresponding TIOJ problem id. Leave blank if you want to use 'tioj_problem_id' in problem.json; Use 'new' to upload the problem to a new empty problem.",
     ),
     update_metadata: bool | None = typer.Option(
-        None, help="Update the metadata in problem.json and the statements."
+        None, help="Update the problem metadata and statements."
     ),
     update_sample: bool | None = typer.Option(
         None, help="Update the sample testcases."
@@ -212,7 +215,7 @@ def upload_problem(
     ),
 ):
     """
-    Upload a problem directory in tps format to TIOJ. Need admin permission.
+    Upload a TPS or TMT CMS batch problem directory to TIOJ. Need admin permission.
 
     Every part is uploaded by default. Passing --update-* uploads only the mentioned parts,
     while passing --no-update-* uploads everything but the mentioned parts. Mixing the two
@@ -269,11 +272,14 @@ def upload_problem(
 @app.command()
 def verify_problem(
     tps_dir: Path = typer.Argument(
-        ..., exists=True, file_okay=False, help="Path to the tps directory."
+        ...,
+        exists=True,
+        file_okay=False,
+        help="Path to a TPS or TMT CMS batch problem directory.",
     ),
 ):
     """
-    Verify that a problem directory has a valid tps format, which is ready to be uploaded to TIOJ.
+    Verify a TPS or TMT CMS batch directory before uploading to TIOJ.
     """
     require_configuration(settings)
     problem_handler.Problem(tps_dir, settings)
@@ -282,7 +288,10 @@ def verify_problem(
 @app.command()
 def update_testcase(
     tps_dir: Path = typer.Argument(
-        ..., exists=True, file_okay=False, help="Path to the tps directory."
+        ...,
+        exists=True,
+        file_okay=False,
+        help="Path to a TPS or TMT CMS batch problem directory.",
     ),
     problem_id: str = typer.Argument(
         "",

@@ -29,11 +29,11 @@ def upload_sample(
 
     for i, name in enumerate(problem.samples):
         data[settings.tioj_instance.sample_input % i] = helper.read_file(
-            name + settings.path.input_suffix
+            name + problem.input_suffix
         )
         data[settings.tioj_instance.sample_destroy % i] = "false"
         data[settings.tioj_instance.sample_output % i] = helper.read_file(
-            name + settings.path.output_suffix
+            name + problem.output_suffix
         )
 
     tioj.submit_form(settings.endpoints.edit_problem % problem_id, data=data)

@@ -1,0 +1,110 @@
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+from typer.testing import CliRunner
+
+from tioj_problem_tools import cli
+from tioj_problem_tools.exceptions import TIOJError
+from tioj_problem_tools.problem_handler.problem import Problem
+
+
+@pytest.fixture
+def cms_package(tmp_path):
+    (tmp_path / "problem.yaml").write_text(
+        """
+title: CMS Sum
+short_name: cms-sum
+judge_convention: cms
+problem_type: batch
+input_extension: .in
+output_extension: .ans
+solution:
+  type: default
+  time_limit: 500 ms
+  memory_limit: 128 M
+  output_limit: unlimited
+checker:
+  type: default
+"""
+    )
+    (tmp_path / "recipe").write_text(
+        """
+@subtask sample 0
+print 0
+@testset hidden-cases
+print 1
+@subtask easy 25
+@include hidden-cases
+@subtask full 75
+@include easy
+@include sample
+@description All cases
+print 2
+"""
+    )
+    directory = tmp_path / "testcases"
+    directory.mkdir()
+    for name in ("1-sample-1", "2-hidden-cases-1", "3-full-1"):
+        (directory / f"{name}.in").write_text("1 1\n")
+        (directory / f"{name}.ans").write_text("2\n")
+    return tmp_path
+
+
+def test_cms_cli_upload(cms_package, settings, tioj_client, monkeypatch):
+    monkeypatch.setattr(cli, "settings", settings)
+    monkeypatch.setattr(cli, "open_session", Mock(return_value=tioj_client))
+    tioj_client.close = Mock()
+    rows = "".join(
+        f"<tr><td>{index}</td><td>{name}.in</td></tr>"
+        for index, name in enumerate(
+            ("1-sample-1", "2-hidden-cases-1", "3-full-1"), start=10
+        )
+    )
+    tioj_client.get.return_value = SimpleNamespace(
+        text=(
+            '<head><meta name="csrf-param" content="authenticity_token">'
+            '<meta name="csrf-token" content="offline"></head>'
+            f"<table><tr></tr>{rows}</table>"
+        )
+    )
+    tioj_client.get_form.return_value = ({}, "")
+    files_sent = []
+    submitted = []
+
+    def submit(endpoint, *, data, files=None, **kwargs):
+        if files:
+            files_sent.extend(
+                (Path(file.name).name, file.read()) for file in files.values()
+            )
+        submitted.append((endpoint, data.copy()))
+
+    tioj_client.submit_form.side_effect = submit
+    result = CliRunner().invoke(cli.app, ["upload-problem", str(cms_package), "42"])
+    assert result.exit_code == 0, (result.output, result.exception)
+    assert ("3-full-1.ans", b"2\n") in files_sent
+    assert len(files_sent) == 6
+    metadata = next(data for _, data in submitted if "problem[name]" in data)
+    assert metadata["problem[name]"] == "CMS Sum"
+    assert metadata["problem[default_scoring_args]"] == "white-diff"
+    assert any(
+        data.get("problem[sample_testdata_attributes][0][output]") == "2\n"
+        for _, data in submitted
+    )
+    limits = next(
+        data for _, data in submitted if settings.tioj_instance.rss_limit in data
+    )
+    assert limits[settings.tioj_instance.time_limit] == "500"
+    assert limits[settings.tioj_instance.vss_limit] == "0"
+    assert limits[settings.tioj_instance.rss_limit] == "131072"
+    assert limits[settings.tioj_instance.output_limit] == "1048576"
+    assert submitted[-1][1]["problem[subtasks_attributes][1][td_list]"] == "11"
+    assert submitted[-1][1]["problem[subtasks_attributes][2][td_list]"] == "10-12"
+    assert submitted[-1][1]["problem[subtasks_attributes][2][score]"] == "75"
+
+
+def test_cms_missing_answer(cms_package, settings):
+    (cms_package / "testcases/3-full-1.ans").unlink()
+    with pytest.raises(TIOJError, match="Missing generated testcase"):
+        Problem(cms_package, settings)

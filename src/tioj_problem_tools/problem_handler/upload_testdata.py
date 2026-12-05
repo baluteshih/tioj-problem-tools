@@ -33,7 +33,7 @@ def upload_testdata(
     data = testcase_limits(problem.metadata, settings)
     for name in problem.testdata:
         helper.throw_status(f"Uploading testcase {basename(name)}...")
-        with open_testcase_files(name, settings) as files:
+        with open_testcase_files(name, settings, problem) as files:
             tioj.submit_form(
                 settings.endpoints.create_testdata % problem_id, data=data, files=files
             )

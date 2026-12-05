@@ -1,12 +1,17 @@
 """Shared form fields and file handling for testcase operations."""
 
+from __future__ import annotations
+
 from collections.abc import Iterator, Mapping
 from contextlib import ExitStack, contextmanager
-from typing import Any, BinaryIO
+from typing import TYPE_CHECKING, Any, BinaryIO
 
 from dynaconf import Dynaconf
 
 from tioj_problem_tools.exceptions import TIOJError
+
+if TYPE_CHECKING:
+    from tioj_problem_tools.problem_handler.problem import Problem
 
 
 def testcase_limits(metadata: Mapping[str, Any], settings: Dynaconf) -> dict[str, str]:
@@ -23,16 +28,18 @@ def testcase_limits(metadata: Mapping[str, Any], settings: Dynaconf) -> dict[str
 
 
 @contextmanager
-def open_testcase_files(name: str, settings: Dynaconf) -> Iterator[dict[str, BinaryIO]]:
+def open_testcase_files(
+    name: str, settings: Dynaconf, problem: Problem
+) -> Iterator[dict[str, BinaryIO]]:
     """Open a fresh pair of files for one form submission and always close them."""
     with ExitStack() as stack:
         try:
             files = {
                 settings.tioj_instance.input_file: stack.enter_context(
-                    open(name + settings.path.input_suffix, "rb")
+                    open(name + problem.input_suffix, "rb")
                 ),
                 settings.tioj_instance.output_file: stack.enter_context(
-                    open(name + settings.path.output_suffix, "rb")
+                    open(name + problem.output_suffix, "rb")
                 ),
             }
         except OSError as exc:

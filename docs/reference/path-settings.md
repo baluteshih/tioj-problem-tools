@@ -33,3 +33,30 @@ The sample and testdata globs are independent. The CLI appends the input and out
 | `source` | `statement/source.md` |
 
 Keys in this section correspond to fields in `[tioj_instance.auto_upload]`. To add or change a statement field, adjust both mappings. Markdown statements receive the tool's TIOJ-specific text transformations during upload.
+
+## TMT CMS batch packages
+
+Run `tmt gen` in the problem directory, then run
+`tioj verify-problem PATH` and `tioj upload-problem PATH new` (or pass an
+existing TIOJ problem ID). If the configured TPS metadata file is absent,
+`problem.yaml` selects the native TMT format.
+
+Only CMS batch packages with standalone solutions and the default checker are
+supported. The importer selects the TIOJ `white-diff` comparator when uploading
+metadata. It reads testcase suffixes from `problem.yaml` and scores
+and testcase memberships from `recipe`, including transitive `@include`
+relationships. It publishes a group named `sample` or `samples` as samples
+when it is a testset or a zero-point subtask. Provide Markdown files using the
+existing statement path settings if you want to upload statement text.
+
+TMT's memory limit is sent as RSS with VSS disabled. A TMT output limit of
+`unlimited` is sent as a finite 1 GiB limit by default, subject to the judge's
+own limits. The following optional settings override TMT-specific defaults.
+
+```toml
+[path]
+tmt_metadata = "problem.yaml"
+tmt_recipe = "recipe"
+tmt_testcases = "testcases"
+tmt_unlimited_output_limit = "1 GiB"
+```

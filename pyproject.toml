@@ -16,6 +16,7 @@ dependencies = [
     "html-form-to-dict",
     "jsonschema",
     "lxml>=4.9.2",
+    "pyyaml",
     "requests",
     "requests-toolbelt",
     "rich",

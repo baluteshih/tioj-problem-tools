@@ -80,9 +80,13 @@ def edit_problem(
                 f"Cannot match {prop} from tioj_instance.auto_upload with path.auto_upload."
             )
 
-    for prop in settings.tioj_instance.auto_parse:
+    metadata_fields = {
+        "default_scoring_args": "problem[default_scoring_args]",
+        **settings.tioj_instance.auto_parse,
+    }
+    for prop, field in metadata_fields.items():
         if prop in problem.metadata:
-            data[settings.tioj_instance.auto_parse[prop]] = problem.metadata[prop]
+            data[field] = problem.metadata[prop]
 
     tioj.submit_form(settings.endpoints.edit_problem % problem_id, data=data)
 

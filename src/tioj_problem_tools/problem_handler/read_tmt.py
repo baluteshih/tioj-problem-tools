@@ -1,0 +1,138 @@
+"""Read a generated CMS batch package in TMT's native layout."""
+
+from __future__ import annotations
+
+import math
+import re
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import yaml
+from dynaconf import Dynaconf
+
+from tioj_problem_tools import helper
+from tioj_problem_tools.exceptions import TIOJError
+from tioj_problem_tools.tmt_recipe import parse_recipe
+from tioj_problem_tools.tps_parser import MappingVisitor
+
+if TYPE_CHECKING:
+    from tioj_problem_tools.problem_handler.problem import Problem
+
+
+def read_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
+    try:
+        config = yaml.safe_load(helper.read_file(path))
+        if not isinstance(config, dict):
+            raise ValueError("expected a YAML mapping")
+        if (config.get("judge_convention"), config.get("problem_type")) != (
+            "cms",
+            "batch",
+        ):
+            raise ValueError("only TMT CMS batch problems are supported")
+        solution = config["solution"]
+        checker = config.get("checker", {"type": "default"})
+        if not isinstance(solution, dict) or solution.get("type") != "default":
+            raise ValueError("only standalone solutions are supported")
+        if (
+            not isinstance(checker, dict)
+            or checker.get("type") != "default"
+            or checker.get("arguments")
+        ):
+            raise ValueError(
+                "only the default CMS checker without arguments is supported"
+            )
+
+        time = limit(solution["time_limit"], {"s": 1, "ms": 0.001})
+        units = {"M": 1, "MiB": 1, "G": 1024, "GiB": 1024}
+        output = solution["output_limit"]
+        metadata = {
+            "code": config["short_name"],
+            "title": config["title"],
+            "type": "Batch",
+            "default_scoring_args": "white-diff",
+            "time_limit": time,
+            "memory_limit": 0,
+            "rss_limit": limit(solution["memory_limit"], units),
+            "output_limit": (
+                limit(settings.path.get("tmt_unlimited_output_limit", "1 GiB"), units)
+                if output == "unlimited"
+                else limit(output, units)
+            ),
+        }
+        suffixes = config["input_extension"], config["output_extension"]
+        if suffixes[0] == suffixes[1] or any(
+            not isinstance(suffix, str) or not re.fullmatch(r"\.[\w.-]+", suffix)
+            for suffix in suffixes
+        ):
+            raise ValueError("expected distinct input and output file extensions")
+        return metadata, *suffixes
+    except (yaml.YAMLError, KeyError, TypeError, ValueError) as exc:
+        raise TIOJError(f"{path}: {exc}") from exc
+
+
+def limit(value: str, units: dict[str, float]) -> float:
+    match = re.fullmatch(r"(\d+(?:\.\d+)?)\s+(\w+)", str(value).strip())
+    if match and match[2] in units:
+        number = float(match[1]) * units[match[2]]
+        if math.isfinite(number) and number > 0:
+            return number
+    raise ValueError(f"invalid resource limit {value!r}")
+
+
+def read_testcases(problem: Problem, settings: Dynaconf) -> None:
+    recipe = problem.full_path(settings.path.get("tmt_recipe", "recipe"))
+    try:
+        groups = parse_recipe(helper.read_file(recipe))
+    except ValueError as exc:
+        raise TIOJError(f"{recipe}: {exc}") from exc
+
+    # TMT gives indices to every testset, but skips include-only subtasks.
+    indexed = [
+        name for name, group in groups.items() if group.score is None or group.count
+    ]
+    width = len(str(len(indexed)))
+    own = {
+        name: groups[name].names(index, width, name)
+        for index, name in enumerate(indexed, 1)
+    }
+    all_tests = set().union(*own.values())
+    if not all_tests:
+        raise TIOJError("TMT recipe has no testcases")
+
+    mapping = MappingVisitor()
+    subtasks = {}
+    for name, group in groups.items():
+        members = set(own.get(name, ()))
+        for dependency in group.includes:
+            members.update(mapping.tests_map[dependency])
+        mapping.tests_map[name] = members
+        if group.score is not None:
+            if not members:
+                raise TIOJError(f"TMT subtask {name!r} has no testcases")
+            subtasks[name] = {
+                "index": len(subtasks),
+                "score": group.score,
+                "text": group.text,
+            }
+    if not subtasks or all_tests != set().union(
+        *(mapping.tests_map[name] for name in subtasks)
+    ):
+        raise TIOJError("TMT CMS testcases must all belong to declared subtasks")
+
+    directory = Path(problem.full_path(settings.path.get("tmt_testcases", "testcases")))
+    for name in sorted(all_tests):
+        for suffix in (problem.input_suffix, problem.output_suffix):
+            file = directory / (name + suffix)
+            if not file.is_file():
+                raise TIOJError(
+                    f"Missing generated testcase: {file}. Run tmt gen first."
+                )
+
+    samples = set()
+    for name in ("sample", "samples"):
+        if name in groups and groups[name].score in (None, 0):
+            samples.update(mapping.tests_map[name])
+    problem.testdata = [str(directory / name) for name in sorted(all_tests)]
+    problem.samples = [str(directory / name) for name in sorted(samples)]
+    problem.subtasks = {"subtasks": subtasks}
+    problem.mapping = mapping
