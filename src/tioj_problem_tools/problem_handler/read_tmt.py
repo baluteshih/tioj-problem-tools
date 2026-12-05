@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from tioj_problem_tools.problem_handler.problem import Problem
 
 
-def read_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
+def read_tmt_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
     local_schema = "{CONFIGS_DIR}/tmt_metadata.schema"
     schema_path = settings.default.get("tmt_metadata_schema")
     if not schema_path:
@@ -96,7 +96,7 @@ def limit(value: str, units: dict[str, float]) -> float:
     raise ValueError(f"invalid resource limit {value!r}")
 
 
-def read_testcases(problem: Problem, settings: Dynaconf) -> None:
+def read_tmt_data(problem: Problem, settings: Dynaconf) -> None:
     recipe = problem.full_path(settings.path.get("tmt_recipe", "recipe"))
     try:
         groups = parse_recipe(helper.read_file(recipe))
