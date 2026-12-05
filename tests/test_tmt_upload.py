@@ -108,3 +108,26 @@ def test_cms_missing_answer(cms_package, settings):
     (cms_package / "testcases/3-full-1.ans").unlink()
     with pytest.raises(TIOJError, match="Missing generated testcase"):
         Problem(cms_package, settings)
+
+
+def test_format_override_with_both_metadata_files(cms_package, settings, monkeypatch):
+    (cms_package / "problem.json").write_text("{}")
+    monkeypatch.setattr(cli, "settings", settings)
+    runner = CliRunner()
+    args = ["verify-problem", str(cms_package)]
+    for fmt in ("auto", "tps"):
+        result = runner.invoke(cli.app, [*args, "--format", fmt])
+        assert result.exit_code == 1
+        assert "Reading problem as TPS" in result.output
+    result = runner.invoke(cli.app, [*args, "--format", "tmt"])
+    assert result.exit_code == 0, result.output
+    assert "Reading problem as TMT" in result.output
+
+
+def test_tmt_yaml_schema_reports_nested_field(cms_package, settings):
+    path = cms_package / "problem.yaml"
+    path.write_text(
+        path.read_text().replace("memory_limit: 128 M", "memory_limit: 128")
+    )
+    with pytest.raises(TIOJError, match=r"problem.yaml: solution\.memory_limit"):
+        Problem(cms_package, settings)

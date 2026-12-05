@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
+from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import jsonschema
 import yaml
 from dynaconf import Dynaconf
 
@@ -22,25 +25,11 @@ if TYPE_CHECKING:
 def read_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
     try:
         config = yaml.safe_load(helper.read_file(path))
-        if not isinstance(config, dict):
-            raise ValueError("expected a YAML mapping")
-        if (config.get("judge_convention"), config.get("problem_type")) != (
-            "cms",
-            "batch",
-        ):
-            raise ValueError("only TMT CMS batch problems are supported")
+        schema = files("tioj_problem_tools").joinpath(
+            "resources/configs.example/tmt_metadata.schema"
+        )
+        jsonschema.validate(config, json.loads(schema.read_text(encoding="utf-8")))
         solution = config["solution"]
-        checker = config.get("checker", {"type": "default"})
-        if not isinstance(solution, dict) or solution.get("type") != "default":
-            raise ValueError("only standalone solutions are supported")
-        if (
-            not isinstance(checker, dict)
-            or checker.get("type") != "default"
-            or checker.get("arguments")
-        ):
-            raise ValueError(
-                "only the default CMS checker without arguments is supported"
-            )
 
         time = limit(solution["time_limit"], {"s": 1, "ms": 0.001})
         units = {"M": 1, "MiB": 1, "G": 1024, "GiB": 1024}
@@ -60,12 +49,12 @@ def read_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
             ),
         }
         suffixes = config["input_extension"], config["output_extension"]
-        if suffixes[0] == suffixes[1] or any(
-            not isinstance(suffix, str) or not re.fullmatch(r"\.[\w.-]+", suffix)
-            for suffix in suffixes
-        ):
+        if suffixes[0] == suffixes[1]:
             raise ValueError("expected distinct input and output file extensions")
         return metadata, *suffixes
+    except jsonschema.ValidationError as exc:
+        field = ".".join(map(str, exc.absolute_path)) or "root"
+        raise TIOJError(f"{path}: {field}: {exc.message}") from exc
     except (yaml.YAMLError, KeyError, TypeError, ValueError) as exc:
         raise TIOJError(f"{path}: {exc}") from exc
 

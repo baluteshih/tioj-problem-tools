@@ -36,10 +36,22 @@ Keys in this section correspond to fields in `[tioj_instance.auto_upload]`. To a
 
 ## TMT CMS batch packages
 
-Run `tmt gen` in the problem directory, then run
-`tioj verify-problem PATH` and `tioj upload-problem PATH new` (or pass an
-existing TIOJ problem ID). If the configured TPS metadata file is absent,
-`problem.yaml` selects the native TMT format.
+Use `--format tps` or `--format tmt` with `verify-problem`, `upload-problem`,
+and `update-testcase`. The default, `--format auto`, selects TPS if the
+configured TPS metadata file exists. Otherwise, it selects TMT if the
+configured TMT metadata file exists. Use an explicit format when a directory
+has both files and you want to choose which one to read.
+
+After running `tmt gen` in the TMT package, verify or upload it with:
+
+```bash
+tioj verify-problem --format tmt PATH
+tioj upload-problem --format tmt PATH new
+```
+
+Pass an existing TIOJ problem ID instead of `new` to update a problem. The
+TMT metadata is parsed as YAML and checked against a JSON Schema for the
+fields this importer consumes.
 
 Only CMS batch packages with standalone solutions and the default checker are
 supported. The importer selects the TIOJ `white-diff` comparator when uploading

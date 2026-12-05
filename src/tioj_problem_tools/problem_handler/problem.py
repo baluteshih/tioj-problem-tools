@@ -1,4 +1,5 @@
 import os
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,12 @@ from tioj_problem_tools.problem_handler.verify_testdata import verify_testdata
 from tioj_problem_tools.tps_parser import MappingVisitor
 
 
+class ProblemFormat(StrEnum):
+    AUTO = "auto"
+    TPS = "tps"
+    TMT = "tmt"
+
+
 class Problem:
     """A verified problem directory and its parsed data."""
 
@@ -30,7 +37,11 @@ class Problem:
     mapping: MappingVisitor
 
     def __init__(
-        self, tps_directory: str | os.PathLike[str], settings: Dynaconf
+        self,
+        tps_directory: str | os.PathLike[str],
+        settings: Dynaconf,
+        *,
+        problem_format: ProblemFormat = ProblemFormat.AUTO,
     ) -> None:
         self.tps_directory = tps_directory
 
@@ -39,10 +50,15 @@ class Problem:
         tmt_metadata = Path(
             self.full_path(settings.path.get("tmt_metadata", "problem.yaml"))
         )
-        if (
-            not Path(self.full_path(settings.path.metadata)).exists()
-            and tmt_metadata.is_file()
-        ):
+        if problem_format == ProblemFormat.AUTO:
+            tps_metadata = Path(self.full_path(settings.path.metadata))
+            problem_format = (
+                ProblemFormat.TMT
+                if not tps_metadata.exists() and tmt_metadata.is_file()
+                else ProblemFormat.TPS
+            )
+        helper.throw_status(f"Reading problem as {problem_format.value.upper()}...")
+        if problem_format == ProblemFormat.TMT:
             self.metadata, self.input_suffix, self.output_suffix = read_metadata(
                 tmt_metadata, settings
             )
