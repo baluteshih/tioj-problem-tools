@@ -55,7 +55,7 @@ def main(
         help="Show the installed version and exit.",
     ),
 ) -> None:
-    """Prepare TPS-format problems and work with TIOJ."""
+    """Prepare TPS and TMT CMS batch problems and work with TIOJ."""
 
 
 @app.command()

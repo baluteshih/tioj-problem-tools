@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 def testcase_limits(metadata: Mapping[str, Any], settings: Dynaconf) -> dict[str, str]:
-    """Convert TPS limits in seconds and MiB to TIOJ milliseconds and KiB."""
+    """Convert normalized limits in seconds and MiB to TIOJ milliseconds and KiB."""
     fields = settings.tioj_instance
     data = {
         fields.time_limit: str(int(float(metadata["time_limit"]) * 1000)),

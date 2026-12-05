@@ -1,6 +1,6 @@
 # Testing and building
 
-The pytest suite uses example settings, temporary TPS directories, static HTML fixtures and mocked HTTP clients. It does not require a TIOJ account, and tests block live requests through `requests.Session`.
+The pytest suite uses example settings, temporary TPS and TMT directories, static HTML fixtures and mocked HTTP clients. It does not require a TIOJ account, and tests block live requests through `requests.Session`.
 
 ```bash
 uv sync --locked

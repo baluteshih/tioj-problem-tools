@@ -24,7 +24,7 @@ def update_testcase(
     settings: Dynaconf,
     update_file: bool = True,
 ) -> None:
-    """Update the testcases of a tps problem to a TIOJ problem. When update_file is
+    """Update the testcases on a TIOJ problem. When update_file is
     False, the function will only update the metadata of testcases (e.g. time
     limit).
 

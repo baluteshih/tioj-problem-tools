@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 def upload_grader(
     problem: Problem, problem_id: str, tioj: TIOJSession, settings: Dynaconf
 ) -> None:
-    """Update the header and grader of a tps problem to a TIOJ problem.
+    """Upload the header and grader for a TIOJ problem.
 
     Requires admin permission.
     """

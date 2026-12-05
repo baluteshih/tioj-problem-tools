@@ -25,7 +25,7 @@ def statement_filter(content: str, problem_id: str, problem: Problem, path: str)
 
 # Add a statement file into the form's data. A missing file is left out of the form, which leaves
 # whatever TIOJ already holds in that field alone; with clear_missing it is uploaded as an empty
-# string instead, so that the tps directory always overwrites TIOJ.
+# string instead, so the problem directory determines all statement fields.
 def add_statement(
     data: dict[str, Any],
     name: str,

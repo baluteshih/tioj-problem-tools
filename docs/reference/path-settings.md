@@ -1,6 +1,6 @@
 # Path settings
 
-`path_settings.toml` describes the relative paths within a TPS-style problem directory. Change it in your own configuration directory, not in the bundled examples.
+`path_settings.toml` controls how the tool locates files in a problem directory. The table below shows the TPS defaults. Change it in your own configuration directory, not in the bundled examples.
 
 ## `[path]`
 

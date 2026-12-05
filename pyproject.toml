@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tioj-problem-tools"
 dynamic = ["version"]
-description = "Tools for preparing TPS-format problems for TIOJ"
+description = "Tools for preparing TPS and TMT CMS batch problems for TIOJ"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

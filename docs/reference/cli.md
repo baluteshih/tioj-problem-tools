@@ -12,7 +12,7 @@ For usage scenarios, start with the [quickstart](../getting-started/quickstart.m
 Usage: tioj [OPTIONS] COMMAND [ARGS]...
 ```
 
-Prepare TPS-format problems and work with TIOJ.
+Prepare TPS and TMT CMS batch problems and work with TIOJ.
 
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |

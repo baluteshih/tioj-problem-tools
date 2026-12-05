@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 def upload_testdata(
     problem: Problem, problem_id: str, tioj: TIOJSession, settings: Dynaconf
 ) -> None:
-    """Update the testcases of a tps problem to a TIOJ problem.
+    """Replace the testcases on a TIOJ problem.
 
     Requires admin permission.
     """

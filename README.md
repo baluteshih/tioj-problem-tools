@@ -3,7 +3,7 @@
 [![CI](https://github.com/baluteshih/tioj-problem-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/baluteshih/tioj-problem-tools/actions/workflows/ci.yml)
 [![Documentation](https://github.com/baluteshih/tioj-problem-tools/actions/workflows/docs.yml/badge.svg)](https://baluteshih.github.io/tioj-problem-tools/)
 
-A Python command-line tool for preparing [TPS-format](https://github.com/ioi-2017/tps) problems and working with [TIOJ INFOR Online Judge](https://github.com/TIOJ-INFOR-Online-Judge/tioj).
+A Python command-line tool for preparing [TPS](https://github.com/ioi-2017/tps) and TMT CMS batch problem packages and working with [TIOJ INFOR Online Judge](https://github.com/TIOJ-INFOR-Online-Judge/tioj).
 
 Verify problem packages locally, upload metadata and testdata, submit solutions, and manage existing problems using configurable TIOJ settings.
 

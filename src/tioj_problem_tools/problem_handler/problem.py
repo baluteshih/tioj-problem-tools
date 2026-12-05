@@ -38,12 +38,12 @@ class Problem:
 
     def __init__(
         self,
-        tps_directory: str | os.PathLike[str],
+        prob_directory: str | os.PathLike[str],
         settings: Dynaconf,
         *,
         problem_format: ProblemFormat = ProblemFormat.AUTO,
     ) -> None:
-        self.tps_directory = tps_directory
+        self.prob_directory = prob_directory
 
         self.input_suffix = settings.path.input_suffix
         self.output_suffix = settings.path.output_suffix
@@ -76,4 +76,4 @@ class Problem:
         )
 
     def full_path(self, path: str) -> str:
-        return os.path.join(self.tps_directory, path)
+        return os.path.join(self.prob_directory, path)
