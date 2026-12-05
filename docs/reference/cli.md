@@ -105,7 +105,7 @@ Delete a submission from TIOJ. Need admin permission.
 Usage: tioj upload-problem [OPTIONS] {tps_dir} [problem_id]
 ```
 
-Upload a problem directory in tps format to TIOJ. Need admin permission.
+Upload a TPS or TMT CMS batch problem directory to TIOJ. Need admin permission.
 
 Every part is uploaded by default. Passing --update-* uploads only the mentioned parts,
 while passing --no-update-* uploads everything but the mentioned parts. Mixing the two
@@ -113,9 +113,9 @@ styles is an error.
 
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |
-| `tps_dir <dir>` | Yes | — | Path to the tps directory. [required] |
+| `tps_dir <dir>` | Yes | — | Path to a TPS or TMT CMS batch problem directory. [required] |
 | `problem_id <str>` | No | `""` | The corresponding TIOJ problem id. Leave blank if you want to use 'tioj_problem_id' in problem.json; Use 'new' to upload the problem to a new empty problem. |
-| `--update-metadata / --no-update-metadata` | No | `null` | Update the metadata in problem.json and the statements. |
+| `--update-metadata / --no-update-metadata` | No | `null` | Update the problem metadata and statements. |
 | `--update-sample / --no-update-sample` | No | `null` | Update the sample testcases. |
 | `--update-checker / --no-update-checker` | No | `null` | Update the checker. |
 | `--update-grader / --no-update-grader` | No | `null` | Update the header and grader. |
@@ -130,11 +130,11 @@ styles is an error.
 Usage: tioj verify-problem [OPTIONS] {tps_dir}
 ```
 
-Verify that a problem directory has a valid tps format, which is ready to be uploaded to TIOJ.
+Verify a TPS or TMT CMS batch directory before uploading to TIOJ.
 
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |
-| `tps_dir <dir>` | Yes | — | Path to the tps directory. [required] |
+| `tps_dir <dir>` | Yes | — | Path to a TPS or TMT CMS batch problem directory. [required] |
 | `--help` | No | — | Show this message and exit. |
 
 ## `tioj update-testcase`
@@ -147,7 +147,7 @@ Update the testcase of a problem only. Need admin permission.
 
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |
-| `tps_dir <dir>` | Yes | — | Path to the tps directory. [required] |
+| `tps_dir <dir>` | Yes | — | Path to a TPS or TMT CMS batch problem directory. [required] |
 | `problem_id <str>` | No | `""` | The corresponding TIOJ problem id. Leave blank if you want to use 'tioj_problem_id' in problem.json. |
 | `--update-file / --no-update-file` | No | `true` | Whether you want to update the input and output file. You can turn on --no-update-file to speed up if you only need to update the metadata (e.g., time limit) of the testcases. [default: update-file] |
 | `--help` | No | — | Show this message and exit. |
