@@ -49,7 +49,7 @@ include = ["tioj_problem_tools", "tioj_problem_tools.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-tioj_problem_tools = ["resources/configs.example/*.toml", "resources/configs.example/*.schema", "resources/files/*.h"]
+tioj_problem_tools = ["resources/configs.example/*.toml", "resources/configs.example/*.schema", "resources/files/*.h", "resources/tmt_metadata.schema"]
 
 [tool.setuptools.dynamic]
 version = { attr = "tioj_problem_tools.__version__" }

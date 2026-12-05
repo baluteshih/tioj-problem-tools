@@ -25,9 +25,7 @@ if TYPE_CHECKING:
 def read_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
     try:
         config = yaml.safe_load(helper.read_file(path))
-        schema = files("tioj_problem_tools").joinpath(
-            "resources/configs.example/tmt_metadata.schema"
-        )
+        schema = files("tioj_problem_tools").joinpath("resources/tmt_metadata.schema")
         jsonschema.validate(config, json.loads(schema.read_text(encoding="utf-8")))
         solution = config["solution"]
 
