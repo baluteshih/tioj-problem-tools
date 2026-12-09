@@ -12,7 +12,8 @@ from tioj_problem_tools.problem_handler.verify_testdata import verify_testdata
 
 
 def test_complete_problem(problem_dir, settings):
-    problem = Problem(problem_dir, settings)
+    problem = Problem(prob_directory=problem_dir, settings=settings)
+    assert problem.prob_directory == problem_dir
     assert problem.metadata["type"] == "Batch"
     assert problem.metadata["time_limit"] == 1
     assert problem.model_solution == "model.cpp"

@@ -1,6 +1,6 @@
 # TIOJ Problem Tools
 
-Prepare [Task Preparation System (TPS)](https://github.com/ioi-2017/tps) problem packages and work with [TIOJ](https://github.com/TIOJ-INFOR-Online-Judge/tioj) from your terminal.
+Prepare [Task Preparation System (TPS)](https://github.com/ioi-2017/tps) and TMT CMS batch problem packages and work with [TIOJ](https://github.com/TIOJ-INFOR-Online-Judge/tioj) from your terminal.
 
 TIOJ Problem Tools verifies local problem data, uploads statements and testcases, submits solutions, and helps problem setters manage existing problems. It uses the TIOJ web interface and configurable field mappings rather than requiring a separate server-side API.
 
@@ -14,7 +14,7 @@ TIOJ Problem Tools verifies local problem data, uploads statements and testcases
 
 | Section | Find out how to… |
 | --- | --- |
-| [Problem format](guides/problem-format.md) | Arrange your TPS directory, metadata, samples and generated testcases. |
+| [Problem format](guides/problem-format.md) | Prepare a TPS or TMT CMS batch package, including samples and subtasks. |
 | [Uploading problems](guides/uploading-problems.md) | Upload a complete problem or update only selected parts. |
 | [Submitting solutions](guides/submitting-solutions.md) | Select a compiler and wait for a verdict. |
 | [Managing problems](guides/managing-problems.md) | Change tags or metadata and reset a problem. |

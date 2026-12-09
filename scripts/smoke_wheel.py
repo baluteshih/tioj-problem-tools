@@ -53,6 +53,8 @@ def main() -> None:
             "path_settings.toml",
             "tioj_instance_settings.toml",
             "metadata.schema",
+            "tmt_metadata.schema",
+            "tmt_verdicts.schema",
             "solutions.schema",
             "subtasks.schema",
         }

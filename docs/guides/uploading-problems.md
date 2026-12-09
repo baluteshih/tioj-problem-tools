@@ -2,6 +2,9 @@
 
 Before uploading, run `tioj verify-problem <directory>`. Uploading requires administrator permission and uses the TIOJ account selected in configuration.
 
+See [Problem format](problem-format.md) for generation and verification examples
+for both TPS and TMT CMS batch packages.
+
 ## Choose the target
 
 ```bash
@@ -9,7 +12,8 @@ tioj upload-problem ./apple new   # Create a new invisible problem.
 tioj upload-problem ./apple 1234  # Update an existing problem.
 ```
 
-If the problem ID is omitted, `problem.json` must provide `tioj_problem_id` as a string.
+For TPS packages, you can omit the problem ID when `problem.json` provides
+`tioj_problem_id` as a string. For TMT packages, pass `new` or a numeric ID.
 
 ## Choose what to upload
 

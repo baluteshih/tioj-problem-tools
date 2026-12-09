@@ -24,7 +24,7 @@ def update_testcase(
     settings: Dynaconf,
     update_file: bool = True,
 ) -> None:
-    """Update the testcases of a tps problem to a TIOJ problem. When update_file is
+    """Update the testcases on a TIOJ problem. When update_file is
     False, the function will only update the metadata of testcases (e.g. time
     limit).
 
@@ -42,7 +42,7 @@ def update_testcase(
         if basename(name) in data_endpointmap:
             for endpoint in data_endpointmap[basename(name)]:
                 if update_file:
-                    with open_testcase_files(name, settings) as files:
+                    with open_testcase_files(name, settings, problem) as files:
                         tioj.submit_form(endpoint, data=data, deldata=[], files=files)
                 else:
                     dummy_file = ("", "", "application/octet-stream")
@@ -57,7 +57,7 @@ def update_testcase(
             helper.throw_status(
                 f"Cannot find {basename(name)} on TIOJ problem {problem_id}, uploading..."
             )
-            with open_testcase_files(name, settings) as files:
+            with open_testcase_files(name, settings, problem) as files:
                 tioj.submit_form(
                     settings.endpoints.create_testdata % problem_id,
                     data=data,

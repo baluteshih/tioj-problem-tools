@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 def upload_checker(
     problem: Problem, problem_id: str, tioj: TIOJSession, settings: Dynaconf
 ) -> None:
-    """Update the checker of a tps problem to a TIOJ problem.
+    """Upload the TIOJ-compatible checker for a problem.
 
     Requires admin permission.
     """

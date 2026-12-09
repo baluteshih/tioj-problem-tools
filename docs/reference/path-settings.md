@@ -1,6 +1,6 @@
 # Path settings
 
-`path_settings.toml` describes the relative paths within a TPS-style problem directory. Change it in your own configuration directory, not in the bundled examples.
+`path_settings.toml` controls how the tool locates files in a problem directory. The table below shows the TPS defaults. Change it in your own configuration directory, not in the bundled examples.
 
 ## `[path]`
 
@@ -33,3 +33,50 @@ The sample and testdata globs are independent. The CLI appends the input and out
 | `source` | `statement/source.md` |
 
 Keys in this section correspond to fields in `[tioj_instance.auto_upload]`. To add or change a statement field, adjust both mappings. Markdown statements receive the tool's TIOJ-specific text transformations during upload.
+
+## TMT CMS batch packages
+
+Use `--format tps` or `--format tmt` with `verify-problem`, `upload-problem`,
+and `update-testcase`. The default, `--format auto`, selects TPS if the
+configured TPS metadata file exists. Otherwise, it selects TMT if the
+configured TMT metadata file exists. Use an explicit format when a directory
+has both files and you want to choose which one to read.
+
+After running `tmt gen` in the TMT package, verify or upload it with:
+
+```bash
+tioj verify-problem --format tmt PATH
+tioj upload-problem --format tmt PATH new
+```
+
+Pass an existing TIOJ problem ID instead of `new` to update a problem. The
+TMT metadata is parsed as YAML and checked against a JSON Schema for the
+fields this importer consumes. See [TMT schema customization](schemas.md#tmt-problemyaml)
+for the optional override.
+
+Only CMS batch packages with standalone solutions and the default checker are
+supported. The importer selects the TIOJ `white-diff` comparator when uploading
+metadata. It reads testcase suffixes from `problem.yaml` and scores
+and testcase memberships from `recipe`, including transitive `@include`
+relationships. It publishes a group named `sample` or `samples` as samples
+when it is a testset or a zero-point subtask. Provide Markdown files using the
+existing statement path settings if you want to upload statement text.
+
+If a TMT package includes `verdicts.yaml`, verification checks the structure
+of the solution declarations against the [TMT verdict schema](schemas.md#tmt-verdictsyaml).
+The file is optional for uploading generated
+testcases. Use `tmt verify verdicts` to check the complete verdict rules and run
+solutions.
+
+TMT's memory limit is sent as RSS with VSS disabled. A TMT output limit of
+`unlimited` is sent as a finite 1 GiB limit by default, subject to the judge's
+own limits. The following optional settings override TMT-specific defaults.
+
+```toml
+[path]
+tmt_metadata = "problem.yaml"
+tmt_recipe = "recipe"
+tmt_verdicts = "verdicts.yaml"
+tmt_testcases = "testcases"
+tmt_unlimited_output_limit = "1 GiB"
+```

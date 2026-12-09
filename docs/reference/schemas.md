@@ -46,3 +46,43 @@ The outer object maps solution filenames to metadata. Each entry has the followi
 The tool requires exactly one entry whose verdict matches `solution_code_verdict` in `default_settings.toml`. By default this value is `model_solution`.
 
 See [problem format](../guides/problem-format.md) for complete examples. Custom schemas are read from the paths in `default_settings.toml`.
+
+## TMT `problem.yaml`
+
+Run `tioj init-config` and edit `tmt_metadata.schema` directly in the
+configuration directory reported by the command. You can also run it on an
+existing configuration directory to add the schema. Existing files are
+preserved.
+
+To use a different file, add this optional entry under the existing
+`[default]` section of `default_settings.toml`.
+
+```toml
+[default]
+tmt_metadata_schema = "{CONFIGS_DIR}/my-tmt.schema"
+```
+
+An absolute path also works. Without an explicit path, the importer uses
+`tmt_metadata.schema` in the configuration directory if present, or the
+bundled schema otherwise. The importer's CMS batch, checker, grader, and
+testcase restrictions still apply with a custom schema.
+
+## TMT `verdicts.yaml`
+
+Run `tioj init-config` and edit `tmt_verdicts.schema` directly in the
+configuration directory. Rerunning the command adds missing files and
+preserves existing ones. The schema validates the structure of solution
+declarations, including verdict rules and subtask overrides. A generated
+package can still be uploaded without `verdicts.yaml`.
+
+To use a different JSON Schema, set `tmt_verdicts_schema` under
+`[default]` in `default_settings.toml`.
+
+```toml
+[default]
+tmt_verdicts_schema = "{CONFIGS_DIR}/my-verdicts.schema"
+```
+
+Without an explicit path, the importer uses the schema in the configuration
+directory if present, or the bundled schema otherwise. Use
+`tmt verify verdicts` to check rule semantics and run solutions.

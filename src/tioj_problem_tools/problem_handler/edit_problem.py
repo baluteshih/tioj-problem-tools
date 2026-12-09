@@ -25,7 +25,7 @@ def statement_filter(content: str, problem_id: str, problem: Problem, path: str)
 
 # Add a statement file into the form's data. A missing file is left out of the form, which leaves
 # whatever TIOJ already holds in that field alone; with clear_missing it is uploaded as an empty
-# string instead, so that the tps directory always overwrites TIOJ.
+# string instead, so the problem directory determines all statement fields.
 def add_statement(
     data: dict[str, Any],
     name: str,
@@ -80,9 +80,13 @@ def edit_problem(
                 f"Cannot match {prop} from tioj_instance.auto_upload with path.auto_upload."
             )
 
-    for prop in settings.tioj_instance.auto_parse:
+    metadata_fields = {
+        "default_scoring_args": "problem[default_scoring_args]",
+        **settings.tioj_instance.auto_parse,
+    }
+    for prop, field in metadata_fields.items():
         if prop in problem.metadata:
-            data[settings.tioj_instance.auto_parse[prop]] = problem.metadata[prop]
+            data[field] = problem.metadata[prop]
 
     tioj.submit_form(settings.endpoints.edit_problem % problem_id, data=data)
 
