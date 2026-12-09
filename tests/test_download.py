@@ -11,6 +11,8 @@ from tioj_problem_tools.problem_handler.download import download_problem
 from tioj_problem_tools.problem_handler.edit_problem import edit_problem
 from tioj_problem_tools.problem_handler.problem import Problem, ProblemFormat
 from tioj_problem_tools.problem_handler.testdata import testcase_limits as upload_limits
+from tioj_problem_tools.problem_handler.upload_checker import upload_checker
+from tioj_problem_tools.problem_handler.upload_grader import upload_grader
 from tioj_problem_tools.problem_handler.upload_subtasks_data import upload_subtasks_data
 
 
@@ -115,7 +117,7 @@ def test_download_round_trip(download_source, settings, tmp_path, fmt, monkeypat
 @pytest.mark.parametrize(
     ("change", "error"),
     [
-        ("limits", "per-testcase limits differ"),
+        ("limits", "differing per-testcase limits"),
         ("special", "without special judge"),
         ("score", "integral subtask scores"),
         ("checker", "white-diff checker"),
@@ -129,6 +131,8 @@ def test_download_rejects_lossy_conversion(
         raw["testdata"][0]["time_limit"] = 2000
     elif change == "special":
         form["problem[specjudge_type]"] = "new"
+        form["problem[specjudge_compiler_id]"] = "4"
+        form["problem[sjcode]"] = "int main() {}"
     elif change == "checker":
         form["problem[default_scoring_args]"] = "line"
     else:
@@ -153,3 +157,89 @@ def test_download_does_not_keep_partial_package(download_source, settings, tmp_p
             client, settings, "42", tmp_path / "package", ProblemFormat.TPS
         )
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("judge_type", ["old", "new"])
+def test_tps_special_problem_round_trip(
+    download_source, settings, tmp_path, judge_type
+):
+    client, form, raw = download_source
+    form.update(
+        {
+            "problem[specjudge_type]": judge_type,
+            "problem[specjudge_compiler_id]": "4",
+            "problem[num_stages]": "3",
+            "problem[judge_between_stages]": "1",
+            "problem[strict_mode]": "1",
+            "problem[interlib_type]": "header",
+            "problem[compiler_ids][]": ["2", "7"],
+            "problem[verdict_ignore_td_list]": "1",
+            "problem[sjcode]": '#include "testlib.h"\nint main() {}\n',
+            "problem[interlib]": "int solve(int x);\n",
+            "problem[interlib_impl]": '#include "lib0042.h"\nint solve(int x) { return x; }\n',
+            "problem[description]": "Include lib0042.h and compute x^2.",
+        }
+    )
+    raw["testdata"][0].update(time_limit=2000, vss_limit=65536, rss_limit=None)
+    destination = tmp_path / "package"
+    download_problem(client, settings, "42", destination, ProblemFormat.TPS)
+    assert (destination / "checker/checker.cpp").read_text() == form["problem[sjcode]"]
+    assert (destination / "grader/cpp/tioj-42.h").read_text() == form[
+        "problem[interlib]"
+    ]
+    assert (destination / "grader/cpp/grader.cpp").read_text() == form[
+        "problem[interlib_impl]"
+    ]
+
+    problem = Problem(destination, settings)
+    field = settings.tioj_instance
+    first, second = [
+        upload_limits(problem.metadata, settings, name) for name in problem.testdata
+    ]
+    assert (first[field.time_limit], second[field.time_limit]) == ("1001", "2000")
+    assert (first[field.vss_limit], second[field.vss_limit]) == ("", "65536")
+    assert (first[field.rss_limit], second[field.rss_limit]) == ("131072", "")
+
+    edit_problem(problem, "99", client, settings)
+    sent = client.submit_form.call_args.kwargs["data"]
+    assert sent["problem[description]"] == "Include lib0099.h and compute x^2."
+    assert sent["problem[specjudge_type]"] == judge_type
+    assert sent["problem[specjudge_compiler_id]"] == 4
+    assert sent["problem[interlib_type]"] == "header"
+    assert sent["problem[num_stages]"] == 3
+    assert sent["problem[judge_between_stages]"] == 1
+    assert sent["problem[strict_mode]"] == 1
+    assert sent["problem[compiler_ids][]"] == [2, 7]
+    assert sent["problem[verdict_ignore_td_list]"] == "1"
+
+    upload_checker(problem, "99", client, settings)
+    assert (
+        client.submit_form.call_args.kwargs["data"]["problem[sjcode]"]
+        == form["problem[sjcode]"]
+    )
+    upload_grader(problem, "99", client, settings)
+    assert client.submit_form.call_args.kwargs["data"]["problem[interlib_impl]"] == (
+        form["problem[interlib_impl]"].replace("lib0042.h", "lib0099.h")
+    )
+
+
+def test_cli_upload_restores_ignore_positions_after_testdata(monkeypatch, tmp_path):
+    handler = Mock()
+    handler.init_problem.return_value = (
+        SimpleNamespace(
+            metadata={
+                "code": "test",
+                "tioj_native_text": True,
+                "verdict_ignore_td_list": "1",
+                "specjudge_type": "none",
+                "interlib_type": "none",
+            }
+        ),
+        "42",
+    )
+    monkeypatch.setattr(cli, "problem_handler", handler)
+    monkeypatch.setattr(cli, "open_session", Mock())
+    result = CliRunner().invoke(cli.app, ["upload-problem", str(tmp_path), "42"])
+    assert result.exit_code == 0, (result.output, result.exception)
+    calls = [call[0] for call in handler.mock_calls]
+    assert calls.index("upload_testdata") < calls.index("edit_problem")

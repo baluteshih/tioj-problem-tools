@@ -39,7 +39,7 @@ def add_statement(
         helper.throw_status(found_msg)
         content = helper.read_file(path)
         data[name] = (
-            content
+            helper.restore_tioj_header(content, problem.metadata, problem_id)
             if problem.metadata.get("tioj_native_text")
             else statement_filter(content, problem_id, problem, path)
         )
@@ -88,6 +88,7 @@ def edit_problem(
     metadata_fields = {
         "default_scoring_args": "problem[default_scoring_args]",
         "score_precision": "problem[score_precision]",
+        "banned_compiler_ids": "problem[compiler_ids][]",
         **settings.tioj_instance.auto_parse,
     }
     for prop, field in metadata_fields.items():

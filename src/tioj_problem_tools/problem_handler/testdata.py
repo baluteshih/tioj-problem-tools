@@ -6,6 +6,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from decimal import Decimal
 from glob import glob
+from os.path import basename
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO
 
@@ -37,9 +38,17 @@ def verify_testcase_pairs(
     return stems
 
 
-def testcase_limits(metadata: Mapping[str, Any], settings: Dynaconf) -> dict[str, str]:
+def testcase_limits(
+    metadata: Mapping[str, Any], settings: Dynaconf, name: str = ""
+) -> dict[str, str]:
     """Convert normalized limits in seconds and MiB to TIOJ milliseconds and KiB."""
     fields = settings.tioj_instance
+    overrides = metadata.get("testcase_limits", {})
+    if basename(name) in overrides:
+        return {
+            fields[key]: "" if value is None else str(value)
+            for key, value in overrides[basename(name)].items()
+        }
     data = {
         fields.time_limit: str(int(Decimal(str(metadata["time_limit"])) * 1000)),
         fields.vss_limit: str(int(Decimal(str(metadata["memory_limit"])) * 1024)),

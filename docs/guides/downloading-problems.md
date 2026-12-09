@@ -26,14 +26,28 @@ package records this choice in `extra.tioj_problem_tools.use_public_sample`.
 
 ## Supported problems
 
-- Both formats support ordinary batch problems with uniform testcase limits.
-- TMT CMS exports require the `white-diff` comparator, a positive RSS limit
-  and no active VSS limit, positive output limits representable in whole MiB,
-  integer subtask scores, and subtask coverage of every formal testcase.
-- Special judges, graders, multi-stage evaluation, compiler restrictions and
-  other unsupported evaluation settings produce an error. The command also
-  reports limits or subtask descriptions that cannot be represented in the
-  selected format.
+### TPS
+
+TPS downloads preserve TIOJ's old and new special judges, header-based
+interactive libraries, execution stage counts, compiler settings, and
+per-testcase limits. The exported `problem.json` records the TIOJ-specific
+settings used when uploading the package again. When uploading a copy as a
+different problem, the tool adjusts references to the original
+`libNNNN.h` filename to use the target problem ID.
+
+Compiler IDs are local to each TIOJ instance. Before uploading to a different
+instance, check the exported `specjudge_compiler_id` and `banned_compiler_ids`
+against the target. The checker source, header, and implementation are the
+versions stored on TIOJ; add any original authoring files separately.
+
+### TMT CMS batch
+
+TMT exports support ordinary batch problems with uniform testcase limits.
+They require the `white-diff` comparator, a positive RSS limit and no active
+VSS limit, positive output limits representable in whole MiB, integer
+subtask scores, and subtask coverage of every formal testcase. Special
+judges, interactive libraries, multi-stage evaluation, and other TIOJ-specific
+evaluation settings are rejected when exporting as TMT.
 
 The downloader reads the problem JSON and the administrator edit form and uses
 the site's testcase attachment endpoint. If a compatible instance uses different

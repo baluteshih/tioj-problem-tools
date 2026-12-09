@@ -73,7 +73,11 @@ def upload_subtasks_data(
     for sub in problem.subtasks["subtasks"]:
         index = problem.subtasks["subtasks"][sub]["index"]
         constraints = problem.subtasks["subtasks"][sub]["text"]
-        if not problem.metadata.get("tioj_native_text"):
+        if native:
+            constraints = helper.restore_tioj_header(
+                constraints, problem.metadata, problem_id
+            )
+        else:
             constraints = statement_filter(constraints, problem_id, problem)
         score = str(problem.subtasks["subtasks"][sub]["score"])
         lists = []

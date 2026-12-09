@@ -105,7 +105,7 @@ Delete a submission from TIOJ. Need admin permission.
 Usage: tioj download [OPTIONS] {problem_id} {prob_dir}
 ```
 
-Download an ordinary TIOJ batch problem. Requires admin permission.
+Download a TIOJ problem. Requires admin permission.
 
 | Parameter | Required | Default | Description |
 | --- | --- | --- | --- |

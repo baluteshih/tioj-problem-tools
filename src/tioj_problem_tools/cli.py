@@ -208,7 +208,7 @@ def download(
         help="Output package format.",
     ),
 ):
-    """Download an ordinary TIOJ batch problem. Requires admin permission."""
+    """Download a TIOJ problem. Requires admin permission."""
     with closing(open_session(require_admin=True)) as tioj:
         download_problem(
             tioj, settings, problem_id, prob_dir, ProblemFormat(problem_format)
@@ -278,6 +278,16 @@ def upload_problem(
             prob_dir, problem_id, tioj, settings, problem_format=problem_format
         )
 
+        testdata_first = (
+            update["testdata"]
+            and update["metadata"]
+            and problem.metadata.get("tioj_native_text")
+            and problem.metadata.get("verdict_ignore_td_list")
+        )
+        # TIOJ clips verdict-ignore positions to the currently uploaded testcase count.
+        if testdata_first:
+            problem_handler.upload_testdata(problem, problem_id, tioj, settings)
+
         if update["metadata"]:
             problem_handler.edit_problem(
                 problem, problem_id, tioj, settings, clear_missing_statements
@@ -298,7 +308,7 @@ def upload_problem(
             )
             problem_handler.upload_grader(problem, problem_id, tioj, settings)
 
-        if update["testdata"]:
+        if update["testdata"] and not testdata_first:
             problem_handler.upload_testdata(problem, problem_id, tioj, settings)
 
         if update["subtasks_data"]:

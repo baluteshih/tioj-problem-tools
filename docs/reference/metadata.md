@@ -27,6 +27,9 @@ The following table is generated from the bundled `metadata.schema`. A dash mean
 | `judge_between_stages` | integer | No | `0` | — |
 | `strict_mode` | integer | No | `0` | — |
 | `verdict_ignore_td_list` | string | No | `""` | — |
+| `tioj_source_problem_id` | string | No | — | — |
+| `banned_compiler_ids` | array | No | — | Items: integer |
+| `testcase_limits` | object | No | — | — |
 | `tioj_problem_id` | string | No | — | — |
 
 <!-- END GENERATED_METADATA -->

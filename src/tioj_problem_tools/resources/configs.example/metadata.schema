@@ -85,6 +85,28 @@
             "type": "string",
             "default": ""
         },
+        "tioj_source_problem_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+        },
+        "banned_compiler_ids": {
+            "type": "array",
+            "items": {"type": "integer", "minimum": 1}
+        },
+        "testcase_limits": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "object",
+                "required": ["time_limit", "vss_limit", "rss_limit", "output_limit"],
+                "additionalProperties": false,
+                "properties": {
+                    "time_limit": {"type": "integer", "minimum": 0},
+                    "vss_limit": {"type": ["integer", "null"], "minimum": 0},
+                    "rss_limit": {"type": ["integer", "null"], "minimum": 0},
+                    "output_limit": {"type": "integer", "minimum": 0}
+                }
+            }
+        },
         "tioj_problem_id": {
             "type": "string"
         }

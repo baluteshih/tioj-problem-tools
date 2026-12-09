@@ -1,4 +1,4 @@
-"""Read a TIOJ batch problem and write a generated TPS or TMT package."""
+"""Read a TIOJ problem and write a generated TPS or TMT package."""
 
 import json
 import re
@@ -28,10 +28,14 @@ class Package:
     statements: dict[str, str]
     samples: list[tuple[str, str]]
     testcase_ids: list[int]
-    limits: tuple[int, int, int, int]
+    limits: list[dict[str, int | None]]
     subtasks: list[Subtask]
     checker: str
     score_precision: int
+    judge: dict
+    checker_source: str
+    header_source: str
+    grader_source: str
 
 
 LIMIT_FIELDS = ("time_limit", "vss_limit", "rss_limit", "output_limit")
@@ -48,21 +52,29 @@ def read_problem(tioj: TIOJSession, settings: Dynaconf, problem_id: str) -> Pack
 
     if mapping.get("title", "problem[name]") not in form:
         raise TIOJError("Could not read the TIOJ problem edit form")
-    if (
-        field("specjudge_type", "none") != "none"
-        or field("interlib_type", "none") != "none"
-        or field("num_processes", "1") != "1"
-        or field("judge_between_stages", "0") not in ("0", "false", "")
-        or field("strict_mode", "0") not in ("0", "false", "")
-        or field("verdict_ignore_td_list", "").strip()
-        or form.get("problem[compiler_ids][]")
-    ):
-        raise TIOJError(
-            "Download supports ordinary batch problems without special judge settings"
-        )
-    checker = field("default_scoring_args", "").strip()
-    if checker not in ("", "line", "white-diff", "strict"):
-        raise TIOJError(f"Unsupported TIOJ checker settings: {checker!r}")
+    checker = field("default_scoring_args", "")
+    specjudge = field("specjudge_type", "none")
+    interlib = field("interlib_type", "none")
+    if specjudge not in ("none", "old", "new"):
+        raise TIOJError(f"Unsupported TIOJ special judge type: {specjudge!r}")
+    if interlib not in ("none", "header"):
+        raise TIOJError(f"Unsupported TIOJ interactive library type: {interlib!r}")
+
+    def boolean(key: str) -> int:
+        value = field(key, "0").lower()
+        if value in ("0", "false", ""):
+            return 0
+        if value in ("1", "true", "on"):
+            return 1
+        raise ValueError(f"invalid {key}: {value!r}")
+
+    checker_source = str(form.get(fields.checker, ""))
+    header_source = str(form.get(fields.header, ""))
+    grader_source = str(form.get(fields.grader, ""))
+    if specjudge != "none" and not checker_source.strip():
+        raise TIOJError("The TIOJ edit form is missing special judge source")
+    if interlib == "header" and not {fields.header, fields.grader} <= form.keys():
+        raise TIOJError("The TIOJ edit form is missing interactive library source")
 
     try:
         raw = tioj.get(endpoint).json(parse_float=Decimal)
@@ -76,20 +88,43 @@ def read_problem(tioj: TIOJSession, settings: Dynaconf, problem_id: str) -> Pack
         ids = [int(case["id"]) for case in cases]
         if len(set(ids)) != len(ids) or any(case_id <= 0 for case_id in ids):
             raise ValueError("invalid or duplicate testcase IDs")
-        limits = {
-            tuple(
-                0
-                if key in ("vss_limit", "rss_limit") and case[key] is None
-                else case[key]
-                for key in LIMIT_FIELDS
-            )
-            for case in cases
+        limits = [{key: case[key] for key in LIMIT_FIELDS} for case in cases]
+        for limits_row in limits:
+            for key, value in limits_row.items():
+                if value is None and key in ("vss_limit", "rss_limit"):
+                    continue
+                if type(value) is not int or value < 0:
+                    raise ValueError(f"invalid testcase {key}")
+            if all(limits_row[key] is None for key in ("vss_limit", "rss_limit")):
+                raise ValueError("missing testcase memory limits")
+        stages = int(field("num_processes", "1"))
+        if not 1 <= stages <= 10:
+            raise ValueError("invalid execution stage count")
+        raw_compilers = form.get("problem[compiler_ids][]") or []
+        if not isinstance(raw_compilers, list):
+            raw_compilers = [raw_compilers]
+        compiler_ids = [int(value) for value in raw_compilers]
+        if any(value <= 0 for value in compiler_ids):
+            raise ValueError("invalid banned compiler ID")
+        ignore_list = field("verdict_ignore_td_list", "").strip()
+        if ignore_list:
+            parse_positions(ignore_list, len(cases))
+        judge = {
+            "specjudge_type": specjudge,
+            "interlib_type": interlib,
+            "has_checker": specjudge != "none",
+            "has_grader": interlib == "header",
+            "num_processes": stages,
+            "judge_between_stages": boolean("judge_between_stages"),
+            "strict_mode": boolean("strict_mode"),
+            "verdict_ignore_td_list": ignore_list,
+            "banned_compiler_ids": compiler_ids,
         }
-        if len(limits) != 1:
-            raise ValueError("per-testcase limits differ")
-        (limit,) = limits
-        if any(type(value) is not int or value < 0 for value in limit):
-            raise ValueError("invalid testcase limits")
+        if specjudge != "none":
+            compiler_id = int(field("specjudge_compiler_id", ""))
+            if compiler_id <= 0:
+                raise ValueError("invalid special judge compiler ID")
+            judge["specjudge_compiler_id"] = compiler_id
         groups = []
         for group in sorted(raw["testdata_sets"], key=lambda item: item["id"]):
             positions = parse_positions(group["td_list"], len(cases))
@@ -111,10 +146,14 @@ def read_problem(tioj: TIOJSession, settings: Dynaconf, problem_id: str) -> Pack
         },
         samples=read_samples(form, fields.sample_input, fields.sample_output),
         testcase_ids=ids,
-        limits=limit,
+        limits=limits,
         subtasks=groups,
         checker=checker,
         score_precision=precision,
+        judge=judge,
+        checker_source=checker_source,
+        header_source=header_source,
+        grader_source=grader_source,
     )
 
 
@@ -157,7 +196,7 @@ def write_package(
     path: Path, package: Package, problem_id: str, fmt: ProblemFormat
 ) -> list[str]:
     tmt = fmt == ProblemFormat.TMT
-    time, vss, rss, output = package.limits
+    time, vss, rss, output = (package.limits[0][key] or 0 for key in LIMIT_FIELDS)
     code = f"tioj-{problem_id}"
     shared = {
         "use_public_sample": True,
@@ -165,7 +204,25 @@ def write_package(
         "score_precision": package.score_precision,
     }
     if tmt:
-        if package.checker != "white-diff":
+        judge = package.judge
+        if (
+            judge["has_checker"]
+            or judge["has_grader"]
+            or judge["num_processes"] != 1
+            or judge["judge_between_stages"]
+            or judge["strict_mode"]
+            or judge["verdict_ignore_td_list"]
+            or judge["banned_compiler_ids"]
+        ):
+            raise TIOJError(
+                "TMT download supports ordinary batch problems without special judge settings"
+            )
+        if any(
+            tuple(row[key] or 0 for key in LIMIT_FIELDS) != (time, vss, rss, output)
+            for row in package.limits[1:]
+        ):
+            raise TIOJError("TMT cannot represent differing per-testcase limits")
+        if package.checker.strip() != "white-diff":
             raise TIOJError("TMT CMS requires TIOJ's white-diff checker settings")
         if vss or not rss or rss % 1024 or not output or output % 1024 or not time:
             raise TIOJError("TIOJ limits cannot be represented in TMT CMS")
@@ -209,6 +266,12 @@ def write_package(
             path / "problem.json",
             {
                 **shared,
+                **package.judge,
+                "tioj_source_problem_id": problem_id,
+                "testcase_limits": {
+                    f"case{index:08}-01": limits
+                    for index, limits in enumerate(package.limits)
+                },
                 "code": code,
                 "title": package.title,
                 "type": "Batch",
@@ -219,6 +282,15 @@ def write_package(
                 "default_scoring_args": package.checker,
             },
         )
+
+    if not tmt and package.judge["has_checker"]:
+        (path / "checker").mkdir()
+        (path / "checker/checker.cpp").write_bytes(package.checker_source.encode())
+    if not tmt and package.judge["has_grader"]:
+        grader = path / "grader/cpp"
+        grader.mkdir(parents=True)
+        (grader / f"{code}.h").write_bytes(package.header_source.encode())
+        (grader / "grader.cpp").write_bytes(package.grader_source.encode())
 
     (path / "statement").mkdir()
     for field, content in package.statements.items():
