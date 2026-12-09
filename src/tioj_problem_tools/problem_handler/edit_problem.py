@@ -50,6 +50,17 @@ def add_statement(
         data[name] = ""
 
 
+def metadata_form_fields(settings: Dynaconf) -> dict[str, str]:
+    """Return TIOJ metadata mappings, including defaults for existing configs."""
+    return {
+        "title": "problem[name]",
+        "default_scoring_args": "problem[default_scoring_args]",
+        "score_precision": "problem[score_precision]",
+        "banned_compiler_ids": "problem[compiler_ids][]",
+        **settings.tioj_instance.auto_parse,
+    }
+
+
 def edit_problem(
     problem: Problem,
     problem_id: str,
@@ -85,13 +96,7 @@ def edit_problem(
                 f"Cannot match {prop} from tioj_instance.auto_upload with path.auto_upload."
             )
 
-    metadata_fields = {
-        "default_scoring_args": "problem[default_scoring_args]",
-        "score_precision": "problem[score_precision]",
-        "banned_compiler_ids": "problem[compiler_ids][]",
-        **settings.tioj_instance.auto_parse,
-    }
-    for prop, field in metadata_fields.items():
+    for prop, field in metadata_form_fields(settings).items():
         if prop in problem.metadata:
             data[field] = problem.metadata[prop]
 

@@ -4,6 +4,7 @@ import json
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from fnmatch import fnmatchcase
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -12,6 +13,7 @@ from dynaconf import Dynaconf
 
 from tioj_problem_tools.client import TIOJSession
 from tioj_problem_tools.exceptions import TIOJError
+from tioj_problem_tools.problem_handler.edit_problem import metadata_form_fields
 from tioj_problem_tools.problem_handler.problem_format import ProblemFormat
 
 
@@ -45,12 +47,12 @@ def read_problem(tioj: TIOJSession, settings: Dynaconf, problem_id: str) -> Pack
     endpoint = settings.endpoints.get("problem_json", "problems/%s.json") % problem_id
     form, _ = tioj.get_form(settings.endpoints.edit_problem % problem_id)
     fields = settings.tioj_instance
-    mapping = fields.auto_parse
+    mapping = metadata_form_fields(settings)
 
     def field(key: str, default: str) -> str:
-        return str(form.get(mapping.get(key, f"problem[{key}]"), default))
+        return str(form.get(mapping.get(key), default))
 
-    if mapping.get("title", "problem[name]") not in form:
+    if mapping["title"] not in form:
         raise TIOJError("Could not read the TIOJ problem edit form")
     checker = field("default_scoring_args", "")
     specjudge = field("specjudge_type", "none")
@@ -100,7 +102,7 @@ def read_problem(tioj: TIOJSession, settings: Dynaconf, problem_id: str) -> Pack
         stages = int(field("num_processes", "1"))
         if not 1 <= stages <= 10:
             raise ValueError("invalid execution stage count")
-        raw_compilers = form.get("problem[compiler_ids][]") or []
+        raw_compilers = form.get(mapping["banned_compiler_ids"]) or []
         if not isinstance(raw_compilers, list):
             raw_compilers = [raw_compilers]
         compiler_ids = [int(value) for value in raw_compilers]
@@ -141,8 +143,8 @@ def read_problem(tioj: TIOJSession, settings: Dynaconf, problem_id: str) -> Pack
     return Package(
         title=field("title", ""),
         statements={
-            key: str(form.get(fields.auto_upload.get(key, ""), ""))
-            for key in ("description", "input", "output", "hints", "source")
+            key: str(form.get(form_field, ""))
+            for key, form_field in fields.auto_upload.items()
         },
         samples=read_samples(form, fields.sample_input, fields.sample_output),
         testcase_ids=ids,
@@ -192,12 +194,82 @@ def parse_positions(value: str, count: int) -> set[int]:
     return positions
 
 
+def relative_path(value: str) -> Path:
+    path = Path(value)
+    if path.is_absolute() or ".." in path.parts or not path.name:
+        raise TIOJError(
+            f"Download requires a relative path inside the package: {value!r}"
+        )
+    return path
+
+
+def output_stem(pattern: str, name: str) -> Path:
+    path = relative_path(pattern)
+    if any(char in str(path.parent) for char in "*?[]"):
+        raise TIOJError(f"Download requires a fixed directory in glob {pattern!r}")
+    if fnmatchcase(name, path.name):
+        return path.parent / name
+    if path.name.count("*") != 1 or any(char in path.name for char in "?[]"):
+        raise TIOJError(f"Cannot generate a filename for glob {pattern!r}")
+    return path.parent / path.name.replace("*", name)
+
+
+def write_bytes(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as file:
+        file.write(data)
+
+
+def write_text(path: Path, value: str) -> None:
+    write_bytes(path, value.encode())
+
+
+def testcase_suffixes(settings: Dynaconf) -> tuple[str, str]:
+    suffixes = settings.path.input_suffix, settings.path.output_suffix
+    if suffixes[0] == suffixes[1] or any(
+        not isinstance(suffix, str) or not re.fullmatch(r"\.[\w.-]+", suffix)
+        for suffix in suffixes
+    ):
+        raise TIOJError("Download requires distinct, valid input and output suffixes")
+    return suffixes
+
+
 def write_package(
-    path: Path, package: Package, problem_id: str, fmt: ProblemFormat
-) -> list[str]:
+    path: Path,
+    package: Package,
+    problem_id: str,
+    fmt: ProblemFormat,
+    settings: Dynaconf,
+    suffixes: tuple[str, str],
+) -> list[tuple[Path, str]]:
     tmt = fmt == ProblemFormat.TMT
     time, vss, rss, output = (package.limits[0][key] or 0 for key in LIMIT_FIELDS)
     code = f"tioj-{problem_id}"
+    paths = settings.path
+    input_suffix, output_suffix = suffixes
+    cases = [f"case{index:08}" for index in range(len(package.testcase_ids))]
+    layout = []
+    width = len(str(len(cases)))
+    for index, name in enumerate(cases, 1):
+        if tmt:
+            stem = (
+                relative_path(paths.get("tmt_testcases", "testcases"))
+                / f"{index:0{width}}-{name}-1"
+            )
+        else:
+            stem = output_stem(paths.testdata, f"{name}-01")
+            if not stem.name.endswith("-01") or "." in stem.name:
+                raise TIOJError(
+                    f"TPS testcase glob {paths.testdata!r} must allow stems ending in -01 without dots"
+                )
+            name = stem.name.removesuffix("-01")
+            if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
+                raise TIOJError(
+                    f"TPS testcase glob {paths.testdata!r} produces an invalid testset name"
+                )
+        layout.append((stem, name))
+    cases = [name for _, name in layout]
+
     shared = {
         "use_public_sample": True,
         "tioj_native_text": True,
@@ -245,8 +317,8 @@ def write_package(
             "judge_convention": "cms",
             "problem_type": "batch",
             "tmt_version": "0.1.0",
-            "input_extension": ".in",
-            "output_extension": ".out",
+            "input_extension": input_suffix,
+            "output_extension": output_suffix,
             "validator": {"type": "default"},
             "checker": {"type": "default"},
             "answer_generation": {"type": "solution", "filename": "model.py"},
@@ -258,19 +330,20 @@ def write_package(
             },
             "extra": {"tioj_problem_tools": shared},
         }
-        (path / "problem.yaml").write_text(
-            yaml.safe_dump(config, sort_keys=False), encoding="utf-8"
+        write_text(
+            path / relative_path(paths.get("tmt_metadata", "problem.yaml")),
+            yaml.safe_dump(config, sort_keys=False),
         )
     else:
         write_json(
-            path / "problem.json",
+            path / relative_path(paths.metadata),
             {
                 **shared,
                 **package.judge,
                 "tioj_source_problem_id": problem_id,
                 "testcase_limits": {
-                    f"case{index:08}-01": limits
-                    for index, limits in enumerate(package.limits)
+                    stem.name: limits
+                    for (stem, _), limits in zip(layout, package.limits, strict=True)
                 },
                 "code": code,
                 "title": package.title,
@@ -284,32 +357,25 @@ def write_package(
         )
 
     if not tmt and package.judge["has_checker"]:
-        (path / "checker").mkdir()
-        (path / "checker/checker.cpp").write_bytes(package.checker_source.encode())
+        write_text(path / relative_path(paths.checker), package.checker_source)
     if not tmt and package.judge["has_grader"]:
-        grader = path / "grader/cpp"
-        grader.mkdir(parents=True)
-        (grader / f"{code}.h").write_bytes(package.header_source.encode())
-        (grader / "grader.cpp").write_bytes(package.grader_source.encode())
+        write_text(path / relative_path(paths.header % code), package.header_source)
+        write_text(path / relative_path(paths.grader), package.grader_source)
 
-    (path / "statement").mkdir()
-    for field, content in package.statements.items():
-        (path / "statement" / f"{field}.md").write_bytes(content.encode())
-    if package.samples:
-        samples = path / "public/examples"
-        samples.mkdir(parents=True)
-        for index, (data, answer) in enumerate(package.samples):
-            (samples / f"{index:08}.in").write_bytes(data.encode())
-            (samples / f"{index:08}.out").write_bytes(answer.encode())
+    for field, statement_path in paths.auto_upload.items():
+        if field in package.statements:
+            write_text(path / relative_path(statement_path), package.statements[field])
+    for index, (data, answer) in enumerate(package.samples):
+        sample = path / output_stem(paths.public_sample, f"{index:08}")
+        write_text(Path(str(sample) + input_suffix), data)
+        write_text(Path(str(sample) + output_suffix), answer)
 
-    cases = [f"case{index:08}" for index in range(len(package.testcase_ids))]
     recipe = []
-    stems = []
-    width = len(str(len(cases)))
-    for index, name in enumerate(cases, 1):
-        manual = f"manual {name}.in {name}.out" if tmt else f"manual {name}.in"
+    for name in cases:
+        manual = f"manual {name}{input_suffix}"
+        if tmt:
+            manual += f" {name}{output_suffix}"
         recipe.extend((f"@testset {name}", manual, ""))
-        stems.append(f"{index:0{width}}-{name}-1" if tmt else f"{name}-01")
     subtasks = {}
     for index, group in enumerate(package.subtasks):
         name = f"subtask{index:04}"
@@ -325,19 +391,17 @@ def write_package(
         }
 
     if tmt:
-        (path / "compiler.yaml").write_text("{}\n", encoding="utf-8")
-        (path / "recipe").write_text("\n".join(recipe), encoding="utf-8")
+        write_text(path / "compiler.yaml", "{}\n")
+        recipe_path = paths.get("tmt_recipe", "recipe")
     else:
-        (path / "gen").mkdir()
-        (path / "gen/data").write_text("\n".join(recipe), encoding="utf-8")
-        write_json(path / "subtasks.json", {"subtasks": subtasks})
-    return stems
+        recipe_path = paths.gen_file
+        write_json(path / relative_path(paths.subtasks), {"subtasks": subtasks})
+    write_text(path / relative_path(recipe_path), "\n".join(recipe))
+    return layout
 
 
 def write_json(path: Path, value: dict) -> None:
-    path.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_text(path, json.dumps(value, ensure_ascii=False, indent=2) + "\n")
 
 
 def download_problem(
@@ -358,14 +422,18 @@ def download_problem(
         with TemporaryDirectory(dir=directory.parent, prefix=".tioj-download-") as temp:
             staged = Path(temp) / "package"
             staged.mkdir(mode=0o700)
-            stems = write_package(staged, package, problem_id, fmt)
-            tests = staged / ("testcases" if fmt == ProblemFormat.TMT else "tests")
-            tests.mkdir()
+            suffixes = testcase_suffixes(settings)
+            layout = write_package(staged, package, problem_id, fmt, settings, suffixes)
             endpoint = settings.endpoints.get(
                 "download_testdata", "testdata/%s?type=%s"
             )
-            for case_id, stem in zip(package.testcase_ids, stems, strict=True):
-                for kind, suffix in (("input", ".in"), ("output", ".out")):
+            manuals = (
+                Path("generator/manual")
+                if fmt == ProblemFormat.TMT
+                else relative_path(settings.path.gen_file).parent / "manual"
+            )
+            for case_id, (stem, name) in zip(package.testcase_ids, layout, strict=True):
+                for kind, suffix in zip(("input", "output"), suffixes, strict=True):
                     response = tioj.get(endpoint % (case_id, kind))
                     if (
                         "attachment"
@@ -374,17 +442,11 @@ def download_problem(
                         raise TIOJError(
                             f"Expected a testcase attachment for case {case_id} ({kind})"
                         )
-                    (tests / (stem + suffix)).write_bytes(response.content)
-                    if fmt == ProblemFormat.TMT:
-                        manuals = staged / "generator/manual"
-                        name = stem.split("-")[1]
-                    elif kind == "input":
-                        manuals = staged / "gen/manual"
-                        name = stem.removesuffix("-01")
-                    else:
-                        continue
-                    manuals.mkdir(parents=True, exist_ok=True)
-                    (manuals / (name + suffix)).write_bytes(response.content)
+                    write_bytes(staged / (str(stem) + suffix), response.content)
+                    if fmt == ProblemFormat.TMT or kind == "input":
+                        write_bytes(
+                            staged / manuals / (name + suffix), response.content
+                        )
             staged.rename(directory)
     except OSError as exc:
         raise TIOJError(f"Cannot write download to {directory}: {exc}") from exc

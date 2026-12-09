@@ -9,9 +9,10 @@ tioj download 1234 ./apple-tmt --format tmt
 ```
 
 The generated package contains the statement fields, samples, testcases with
-answers, and subtask information. It uses the standard layout for the selected
-format. Verify the package with the default layout settings, then use the
-same format to upload it to a new problem or pass the intended target ID.
+answers, and subtask information. It follows [path settings](../reference/path-settings.md)
+for metadata, testcase and sample paths, suffixes, statements, and judge files.
+Use the same configuration and format to verify the package, then upload it
+to a new problem or pass the intended target ID.
 
 ```bash
 tioj verify-problem --format tmt ./apple-tmt

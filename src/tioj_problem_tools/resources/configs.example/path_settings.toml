@@ -14,6 +14,11 @@ header = "grader/cpp/%s.h" # require: code
 grader = "grader/cpp/grader.cpp"
 code = "solution"
 
+# TMT layout
+tmt_metadata = "problem.yaml"
+tmt_recipe = "recipe"
+tmt_testcases = "testcases"
+
 [path.auto_upload]
 # keys should match tioj_instance_settings.toml/tioj_instance.auto_upload
 description = "statement/description.md"

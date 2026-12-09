@@ -47,6 +47,9 @@ source = "problem[source]"
 
 [tioj_instance.auto_parse]
 title = "problem[name]"
+default_scoring_args = "problem[default_scoring_args]"
+score_precision = "problem[score_precision]"
+banned_compiler_ids = "problem[compiler_ids][]"
 tag_list = "problem[tag_list]"
 solution_tag_list = "problem[solution_tag_list]"
 visible_state = "problem[visible_state]"

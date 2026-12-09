@@ -181,13 +181,17 @@ def test_tps_special_problem_round_trip(
         }
     )
     raw["testdata"][0].update(time_limit=2000, vss_limit=65536, rss_limit=None)
+    if judge_type == "new":
+        settings.path.checker = "judge/special.cpp"
+        settings.path.header = "judge/%s.hpp"
+        settings.path.grader = "judge/library.cpp"
     destination = tmp_path / "package"
     download_problem(client, settings, "42", destination, ProblemFormat.TPS)
-    assert (destination / "checker/checker.cpp").read_text() == form["problem[sjcode]"]
-    assert (destination / "grader/cpp/tioj-42.h").read_text() == form[
+    assert (destination / settings.path.checker).read_text() == form["problem[sjcode]"]
+    assert (destination / (settings.path.header % "tioj-42")).read_text() == form[
         "problem[interlib]"
     ]
-    assert (destination / "grader/cpp/grader.cpp").read_text() == form[
+    assert (destination / settings.path.grader).read_text() == form[
         "problem[interlib_impl]"
     ]
 
@@ -243,3 +247,68 @@ def test_cli_upload_restores_ignore_positions_after_testdata(monkeypatch, tmp_pa
     assert result.exit_code == 0, (result.output, result.exception)
     calls = [call[0] for call in handler.mock_calls]
     assert calls.index("upload_testdata") < calls.index("edit_problem")
+
+
+@pytest.mark.parametrize("fmt", [ProblemFormat.TPS, ProblemFormat.TMT])
+def test_download_honors_configured_layout_and_form_fields(
+    download_source, settings, tmp_path, fmt
+):
+    client, form, raw = download_source
+    settings.endpoints.problem_json = "custom/problem/%s"
+    settings.endpoints.download_testdata = "custom/case/%s/%s"
+    settings.tioj_instance.auto_parse.title = "custom[title]"
+    settings.tioj_instance.auto_parse.banned_compiler_ids = "custom[compilers][]"
+    settings.tioj_instance.auto_upload.description = "custom[statement]"
+    form["custom[title]"] = form.pop("problem[name]")
+    form["custom[statement]"] = form.pop("problem[description]")
+    if fmt == ProblemFormat.TPS:
+        form["custom[compilers][]"] = ["7"]
+    settings.path.auto_upload.description = "text/main.md"
+    settings.path.input_suffix = ".input"
+    settings.path.output_suffix = ".answer"
+    settings.path.public_sample = "examples/published-*"
+    settings.path.metadata = "local/metadata.json"
+    settings.path.subtasks = "local/groups.json"
+    settings.path.gen_file = "generation/plan"
+    settings.path.testdata = "dataset/official-*"
+    settings.path.tmt_metadata = "local/metadata.yml"
+    settings.path.tmt_recipe = "local/recipe"
+    settings.path.tmt_testcases = "dataset/generated"
+
+    def get(endpoint):
+        if endpoint == "custom/problem/42":
+            return SimpleNamespace(json=lambda **kwargs: raw)
+        assert endpoint.startswith("custom/case/")
+        return SimpleNamespace(
+            headers={"Content-Disposition": "attachment"}, content=endpoint.encode()
+        )
+
+    client.get.side_effect = get
+    destination = tmp_path / "problem"
+    download_problem(client, settings, "42", destination, fmt)
+
+    problem = Problem(destination, settings, problem_format=fmt)
+    assert problem.metadata["title"] == "Sum"
+    assert problem.samples == [str(destination / "examples/published-00000000")]
+    assert (destination / "text/main.md").read_text() == "Calculate a^ 2."
+    assert len(problem.testdata) == 2
+    assert Path(problem.testdata[0] + ".input").read_bytes() == b"custom/case/72/input"
+    if fmt == ProblemFormat.TPS:
+        assert problem.metadata["banned_compiler_ids"] == [7]
+        assert Path(problem.testdata[0]).name == "official-case00000000-01"
+        assert (destination / "generation/manual/official-case00000000.input").is_file()
+    else:
+        assert (destination / "local/recipe").is_file()
+        assert Path(problem.testdata[0]).parent == destination / "dataset/generated"
+
+
+def test_download_rejects_output_paths_outside_package(
+    download_source, settings, tmp_path
+):
+    client, _, _ = download_source
+    settings.path.metadata = "../escaped.json"
+    with pytest.raises(TIOJError, match="relative path inside the package"):
+        download_problem(
+            client, settings, "42", tmp_path / "package", ProblemFormat.TPS
+        )
+    assert not list(tmp_path.iterdir())
