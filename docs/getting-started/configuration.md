@@ -1,6 +1,6 @@
 # Configuration
 
-Run `tioj init-config` once. It copies the bundled example TOML files and JSON schemas into the selected configuration directory, and never overwrites existing files.
+Run `tioj init-config` to set up configuration or add missing files after an upgrade. It copies the bundled example TOML files and JSON schemas into the selected configuration directory, and never overwrites existing files.
 
 ## Configuration directory
 
@@ -42,7 +42,8 @@ tioj isadmin
 | `path_settings.toml` | Local problem-directory layout. See [path settings](../reference/path-settings.md). |
 | `endpoints_settings.toml` | TIOJ URL paths. |
 | `tioj_instance_settings.toml` | Form field names, compiler mappings, and page identifiers. See [instance settings](../reference/instance-settings.md). |
-| `metadata.schema`, `solutions.schema`, `subtasks.schema` | JSON validation rules. |
+| `metadata.schema`, `solutions.schema`, `subtasks.schema` | JSON validation rules for TPS packages. |
+| `tmt_metadata.schema`, `tmt_verdicts.schema` | JSON Schema validation rules for TMT YAML files. |
 
 The path placeholders `{CONFIGS_DIR}` and `{RESOURCES_DIR}` refer to the selected configuration directory and bundled resources, respectively. `{SCRIPT_DIR}` remains available for legacy configurations and can be explicitly overridden via the environment.
 

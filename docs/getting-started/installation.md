@@ -22,6 +22,57 @@ uv tool install './tioj_problem_tools-<version>-py3-none-any.whl'
 
 Replace the placeholder with the downloaded filename.
 
+## Upgrade an existing installation
+
+Choose the command for how you installed the CLI. The examples upgrade to
+`v2.1.0`. For a later release, use its tag or wheel filename from
+[GitHub Releases](https://github.com/baluteshih/tioj-problem-tools/releases).
+
+### uv tool installed from GitHub
+
+Reinstall the tool with the release tag you want. This also works when the
+previous installation was pinned to an older tag.
+
+```bash
+uv tool install --force 'git+https://github.com/baluteshih/tioj-problem-tools.git@v2.1.0'
+```
+
+### uv tool installed from a release wheel
+
+Download the new wheel from GitHub Releases, then run this command from the
+directory containing it.
+
+```bash
+uv tool install --force ./tioj_problem_tools-2.1.0-py3-none-any.whl
+```
+
+### Source checkout
+
+Run these commands from your checkout after committing or stashing any local
+changes you want to set aside.
+
+```bash
+git fetch origin tag v2.1.0
+git switch --detach v2.1.0
+uv sync --locked
+```
+
+### Check the version and refresh configuration
+
+```bash
+tioj --version
+tioj init-config
+```
+
+For a source checkout, use `uv run tioj` in both commands. The version should
+be `2.1.0` for the examples above.
+
+Run `init-config` with the same [configuration directory](configuration.md)
+you already use. It adds missing files, including the TMT schemas introduced
+in `v2.1.0`, and leaves your existing credentials, settings, and custom
+schemas in place. It does not add new keys to existing TOML files. See
+[configuration](configuration.md) for migrating a legacy `configs/` checkout.
+
 ## From a source checkout
 
 ```bash
