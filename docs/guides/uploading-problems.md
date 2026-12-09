@@ -5,6 +5,8 @@ Before uploading, run `tioj verify-problem <directory>`. Uploading requires admi
 See [Problem format](problem-format.md) for generation and verification examples
 for both TPS and TMT CMS batch packages.
 
+To copy an existing problem to a local package first, see [Downloading problems](downloading-problems.md).
+
 ## Choose the target
 
 ```bash

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
+from decimal import Decimal
 from glob import glob
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO
@@ -40,12 +41,12 @@ def testcase_limits(metadata: Mapping[str, Any], settings: Dynaconf) -> dict[str
     """Convert normalized limits in seconds and MiB to TIOJ milliseconds and KiB."""
     fields = settings.tioj_instance
     data = {
-        fields.time_limit: str(int(float(metadata["time_limit"]) * 1000)),
-        fields.vss_limit: str(int(float(metadata["memory_limit"]) * 1024)),
-        fields.output_limit: str(int(float(metadata["output_limit"]) * 1024)),
+        fields.time_limit: str(int(Decimal(str(metadata["time_limit"])) * 1000)),
+        fields.vss_limit: str(int(Decimal(str(metadata["memory_limit"])) * 1024)),
+        fields.output_limit: str(int(Decimal(str(metadata["output_limit"])) * 1024)),
     }
     if "rss_limit" in metadata:
-        data[fields.rss_limit] = str(int(float(metadata["rss_limit"]) * 1024))
+        data[fields.rss_limit] = str(int(Decimal(str(metadata["rss_limit"])) * 1024))
     return data
 
 

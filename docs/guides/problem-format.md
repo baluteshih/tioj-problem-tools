@@ -50,7 +50,7 @@ The optional `public/examples/` directory is used when the problem selects publi
 }
 ```
 
-`solutions.json` must contain exactly one solution with the configured model-solution verdict (by default `model_solution`). For example:
+If present, `solutions.json` must contain exactly one solution with the configured model-solution verdict (by default `model_solution`). For example:
 
 ```json
 {

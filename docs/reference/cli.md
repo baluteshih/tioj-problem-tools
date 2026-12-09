@@ -99,6 +99,21 @@ Delete a submission from TIOJ. Need admin permission.
 | `-y, --yes` | No | `false` | Skip the confirmation prompt. |
 | `--help` | No | — | Show this message and exit. |
 
+## `tioj download`
+
+```text
+Usage: tioj download [OPTIONS] {problem_id} {prob_dir}
+```
+
+Download an ordinary TIOJ batch problem. Requires admin permission.
+
+| Parameter | Required | Default | Description |
+| --- | --- | --- | --- |
+| `problem_id <str>` | Yes | — | TIOJ problem ID. [required] |
+| `prob_dir <path>` | Yes | — | New directory for the downloaded package. [required] |
+| `--format <tps\|tmt>` | Yes | — | Output package format. [required] |
+| `--help` | No | — | Show this message and exit. |
+
 ## `tioj upload-problem`
 
 ```text

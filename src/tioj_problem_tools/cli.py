@@ -1,4 +1,5 @@
 from contextlib import closing
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
@@ -12,6 +13,7 @@ from tioj_problem_tools import __version__, env
 from tioj_problem_tools.config import init_config as initialize_config
 from tioj_problem_tools.config import require_configuration, settings
 from tioj_problem_tools.exceptions import TIOJError
+from tioj_problem_tools.problem_handler.download import download_problem
 from tioj_problem_tools.problem_handler.problem import ProblemFormat
 from tioj_problem_tools.session import open_session
 from tioj_problem_tools.submit import get_compilers, submit_submission
@@ -187,6 +189,31 @@ def delete_submission(
         problem_handler.delete_submission(
             submission_id, tioj, settings, check_submitter, None if yes else confirm
         )
+
+
+class DownloadFormat(StrEnum):
+    TPS = "tps"
+    TMT = "tmt"
+
+
+@app.command()
+def download(
+    problem_id: str = typer.Argument(..., help="TIOJ problem ID."),
+    prob_dir: Path = typer.Argument(
+        ..., help="New directory for the downloaded package."
+    ),
+    problem_format: DownloadFormat = typer.Option(
+        ...,
+        "--format",
+        help="Output package format.",
+    ),
+):
+    """Download an ordinary TIOJ batch problem. Requires admin permission."""
+    with closing(open_session(require_admin=True)) as tioj:
+        download_problem(
+            tioj, settings, problem_id, prob_dir, ProblemFormat(problem_format)
+        )
+    helper.throw_info(f"Downloaded problem {problem_id} to {prob_dir}.")
 
 
 @app.command()

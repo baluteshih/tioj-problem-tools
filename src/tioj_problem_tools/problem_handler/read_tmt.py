@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -85,6 +86,15 @@ def read_tmt_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
                 else limit(output, units)
             ),
         }
+        extra = config.get("extra")
+        tools = extra.get("tioj_problem_tools") if isinstance(extra, dict) else None
+        if isinstance(tools, dict):
+            for key in ("use_public_sample", "tioj_native_text"):
+                if type(tools.get(key)) is bool:
+                    metadata[key] = tools[key]
+            precision = tools.get("score_precision")
+            if type(precision) is int and 0 <= precision <= 6:
+                metadata["score_precision"] = precision
         suffixes = config["input_extension"], config["output_extension"]
         if suffixes[0] == suffixes[1] or any(
             not isinstance(suffix, str) or not re.fullmatch(r"\.[\w.-]+", suffix)
@@ -99,7 +109,7 @@ def read_tmt_metadata(path: Path, settings: Dynaconf) -> tuple[dict, str, str]:
 def limit(value: str, units: dict[str, float]) -> float:
     match = re.fullmatch(r"(\d+(?:\.\d+)?)\s+(\w+)", str(value).strip())
     if match and match[2] in units:
-        number = float(match[1]) * units[match[2]]
+        number = float(Decimal(match[1]) * Decimal(str(units[match[2]])))
         if math.isfinite(number) and number > 0:
             return number
     raise ValueError(f"invalid resource limit {value!r}")

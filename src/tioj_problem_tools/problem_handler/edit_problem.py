@@ -37,7 +37,12 @@ def add_statement(
 ) -> None:
     if isfile(path):
         helper.throw_status(found_msg)
-        data[name] = statement_filter(helper.read_file(path), problem_id, problem, path)
+        content = helper.read_file(path)
+        data[name] = (
+            content
+            if problem.metadata.get("tioj_native_text")
+            else statement_filter(content, problem_id, problem, path)
+        )
     elif clear_missing:
         helper.throw_warning(
             f"Cannot find {path}, clearing the corresponding field on TIOJ."
@@ -82,6 +87,7 @@ def edit_problem(
 
     metadata_fields = {
         "default_scoring_args": "problem[default_scoring_args]",
+        "score_precision": "problem[score_precision]",
         **settings.tioj_instance.auto_parse,
     }
     for prop, field in metadata_fields.items():

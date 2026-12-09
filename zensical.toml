@@ -15,6 +15,7 @@ nav = [
     { "Guides" = [
         { "Problem format" = "guides/problem-format.md" },
         { "Uploading problems" = "guides/uploading-problems.md" },
+        { "Downloading problems" = "guides/downloading-problems.md" },
         { "Submitting solutions" = "guides/submitting-solutions.md" },
         { "Managing problems" = "guides/managing-problems.md" },
         { "Multiple instances" = "guides/multiple-instances.md" },
