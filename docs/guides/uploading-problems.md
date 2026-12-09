@@ -2,8 +2,8 @@
 
 Before uploading, run `tioj verify-problem <directory>`. Uploading requires administrator permission and uses the TIOJ account selected in configuration.
 
-For TMT packages, see [Upload a TMT CMS batch problem](tmt-problems.md) for
-generation, verification, and examples using `--format tmt`.
+See [Problem format](problem-format.md) for generation and verification examples
+for both TPS and TMT CMS batch packages.
 
 ## Choose the target
 

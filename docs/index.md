@@ -14,8 +14,7 @@ TIOJ Problem Tools verifies local problem data, uploads statements and testcases
 
 | Section | Find out how to… |
 | --- | --- |
-| [Problem format](guides/problem-format.md) | Arrange your TPS directory, metadata, samples and generated testcases. |
-| [TMT CMS batch problems](guides/tmt-problems.md) | Generate, verify, and upload a TMT package with subtasks. |
+| [Problem format](guides/problem-format.md) | Prepare a TPS or TMT CMS batch package, including samples and subtasks. |
 | [Uploading problems](guides/uploading-problems.md) | Upload a complete problem or update only selected parts. |
 | [Submitting solutions](guides/submitting-solutions.md) | Select a compiler and wait for a verdict. |
 | [Managing problems](guides/managing-problems.md) | Change tags or metadata and reset a problem. |
