@@ -106,13 +106,10 @@ Pass an existing numeric ID in place of `new` to update a problem.
 
 ## TMT CMS batch
 
-The importer supports [TMT](https://github.com/Task-Management-Tools/tmt-cli)
-packages with `judge_convention: cms` and `problem_type: batch`. The importer
-supports standalone solutions and the default checker.
+### Layout
 
-### Layout and generation
-
-A typical generated package has this layout:
+The importer supports standalone [TMT](https://github.com/Task-Management-Tools/tmt-cli)
+CMS batch problems with the default checker.
 
 ```text
 apple/
@@ -130,21 +127,46 @@ apple/
     └── 3-full-1.ans
 ```
 
-From the TMT problem directory, run:
+### Metadata and solutions
 
-```bash
-tmt gen
+`problem.yaml` defines the problem metadata, resource limits, and testcase
+extensions. It is validated against `tmt_metadata.schema`. For example:
+
+```yaml
+title: Apple
+short_name: apple
+judge_convention: cms
+problem_type: batch
+input_extension: .in
+output_extension: .ans
+tmt_version: 0.1.0
+validator:
+  type: default
+solution:
+  type: default
+  time_limit: 1 s
+  memory_limit: 128 MiB
+  output_limit: 8 MiB
+answer_generation:
+  type: solution
+  filename: model.py
+checker:
+  type: default
 ```
 
-The importer reads `problem.yaml` for metadata and testcase extensions,
-`recipe` for subtask scores and testcase membership, and `testcases/` for
-the generated input and answer files. It uses `verdicts.yaml` when present
-to validate solution declarations. You can supply Markdown statement fields
-under `statement/` using the configured paths, such as
-`statement/description.md`, `statement/input.md`, and `statement/output.md`.
+The optional `verdicts.yaml` lists expected verdicts for files in `solutions/`.
+The importer validates these declarations against `tmt_verdicts.schema`.
 
-For example, a recipe can define a zero-point sample and reuse testcases
-across scored subtasks:
+```yaml
+- filename: model.py
+  verdict: accepted
+```
+
+See [JSON schemas](../reference/schemas.md) for validation customization.
+
+### Subtasks and testdata
+
+Set subtask scores and testcase membership in `recipe`. For example:
 
 ```text
 @subtask sample 0
@@ -159,31 +181,32 @@ manual small.in
 manual full.in
 ```
 
-Here the manual inputs belong in `generator/manual/`. The importer publishes
-the zero-point `sample` group as a sample. The `full` subtask inherits the
-cases from `small`, including the sample. Each testcase is uploaded once.
+Put the manual inputs in `generator/manual/`. The `full` subtask inherits
+the cases from `small`, including the sample. Each testcase is uploaded once.
+Run `tmt gen` from the problem directory to generate the input and answer
+pairs under `testcases/`.
+
+### Samples and statements
+
+A testset or zero-point subtask named `sample` or `samples` supplies the
+published samples. Write Markdown statement fields under `statement/`, such
+as `description.md`, `input.md`, and `output.md`. Missing statement files
+are left unchanged on TIOJ unless you opt in to clearing them during upload.
 
 ### Verify and upload
 
-From the same directory:
+From the TMT problem directory, verify locally and then create a new TIOJ problem:
 
 ```bash
 tioj verify-problem --format tmt .
-```
-
-Verification checks that every testcase expected by the recipe has both files.
-If a file is missing, rerun `tmt gen` and check that generation succeeded.
-Use `tmt verify verdicts` to run solutions against their expected verdicts.
-
-Use an account with administrator permission. To create a new invisible
-problem or update an existing problem, respectively:
-
-```bash
 tioj upload-problem --format tmt . new
-tioj upload-problem --format tmt . 1234
 ```
 
-See [Uploading problems](uploading-problems.md) for selective updates,
+Pass an existing numeric ID in place of `new` to update a problem. If
+verification reports a missing testcase file, rerun `tmt gen` and check
+that generation succeeded. Use `tmt verify verdicts` to run solutions
+against their expected verdicts.
+
+See [Uploading problems](uploading-problems.md) for selective updates and
 [Path settings](../reference/path-settings.md#tmt-cms-batch-packages) for TMT
-paths and limits, and [JSON schemas](../reference/schemas.md) for validation
-customization.
+paths and limits.
