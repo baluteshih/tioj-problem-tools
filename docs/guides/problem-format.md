@@ -1,6 +1,6 @@
 # Problem format
 
-The tool reads a TPS-style directory. The following layout illustrates the default paths; use [path settings](../reference/path-settings.md) to customize them.
+This page describes the TPS package layout. For TMT, see [Upload a TMT CMS batch problem](tmt-problems.md). Use [path settings](../reference/path-settings.md) to customize the default paths below.
 
 ```text
 apple/
