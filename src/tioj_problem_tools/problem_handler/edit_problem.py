@@ -37,12 +37,28 @@ def add_statement(
 ) -> None:
     if isfile(path):
         helper.throw_status(found_msg)
-        data[name] = statement_filter(helper.read_file(path), problem_id, problem, path)
+        content = helper.read_file(path)
+        data[name] = (
+            helper.restore_tioj_header(content, problem.metadata, problem_id)
+            if problem.metadata.get("tioj_native_text")
+            else statement_filter(content, problem_id, problem, path)
+        )
     elif clear_missing:
         helper.throw_warning(
             f"Cannot find {path}, clearing the corresponding field on TIOJ."
         )
         data[name] = ""
+
+
+def metadata_form_fields(settings: Dynaconf) -> dict[str, str]:
+    """Return TIOJ metadata mappings, including defaults for existing configs."""
+    return {
+        "title": "problem[name]",
+        "default_scoring_args": "problem[default_scoring_args]",
+        "score_precision": "problem[score_precision]",
+        "banned_compiler_ids": "problem[compiler_ids][]",
+        **settings.tioj_instance.auto_parse,
+    }
 
 
 def edit_problem(
@@ -80,11 +96,7 @@ def edit_problem(
                 f"Cannot match {prop} from tioj_instance.auto_upload with path.auto_upload."
             )
 
-    metadata_fields = {
-        "default_scoring_args": "problem[default_scoring_args]",
-        **settings.tioj_instance.auto_parse,
-    }
-    for prop, field in metadata_fields.items():
+    for prop, field in metadata_form_fields(settings).items():
         if prop in problem.metadata:
             data[field] = problem.metadata[prop]
 

@@ -27,9 +27,17 @@ def upload_grader(
     header = helper.read_file(
         problem.full_path(settings.path.header % problem.metadata["code"])
     )
-    data[settings.tioj_instance.header] = helper.replace_header(header, settings)
+    data[settings.tioj_instance.header] = (
+        helper.restore_tioj_header(header, problem.metadata, problem_id)
+        if problem.metadata.get("tioj_native_text")
+        else helper.replace_header(header, settings)
+    )
     grader = helper.read_file(problem.full_path(settings.path.grader))
-    data[settings.tioj_instance.grader] = helper.replace_header(grader, settings)
+    data[settings.tioj_instance.grader] = (
+        helper.restore_tioj_header(grader, problem.metadata, problem_id)
+        if problem.metadata.get("tioj_native_text")
+        else helper.replace_header(grader, settings)
+    )
 
     tioj.submit_form(settings.endpoints.edit_problem % problem_id, data=data)
 

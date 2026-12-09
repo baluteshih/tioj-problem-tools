@@ -22,6 +22,12 @@
 
 The sample and testdata globs are independent. The CLI appends the input and output suffixes and checks that each discovered file has its partner. Globs use Python's `glob` syntax, not regular expressions.
 
+For downloading, testcase and public-sample paths must be relative to the
+package, with a fixed directory. Use a single `*` in the filename pattern
+to let the exporter generate names. A pattern that already matches the
+generated names also works. TPS formal testcase stems must end in `-01`
+because the exporter assigns one testcase to each generated testset.
+
 ## `[path.auto_upload]`
 
 | Key | Default |
@@ -80,3 +86,7 @@ tmt_verdicts = "verdicts.yaml"
 tmt_testcases = "testcases"
 tmt_unlimited_output_limit = "1 GiB"
 ```
+
+For TMT downloads, `input_suffix` and `output_suffix` specify the extensions
+written into the exported YAML. When reading a TMT package, the extensions
+come from its metadata.

@@ -27,9 +27,13 @@ def verify_solutions(
         verify_tmt_solutions(problem, settings)
         return
 
-    helper.throw_status("Parsing solutions.json...")
-
-    problem.solutions = helper.read_json(problem.full_path(settings.path.solutions))
+    path = Path(problem.full_path(settings.path.solutions))
+    if not path.exists():
+        problem.solutions = {}
+        problem.model_solution = ""
+        return
+    helper.throw_status(f"Parsing {path.name}...")
+    problem.solutions = helper.read_json(path)
     schema = helper.read_json(settings.default.solutions_schema)
     try:
         validate(instance=problem.solutions, schema=schema)

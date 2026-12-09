@@ -101,6 +101,19 @@ class TIOJSession:
         except IndexError:
             helper.throw_error(f"Cannot find a form at endpoint {endpoint}")
         form_data = dict(form)
+        # Rails puts a hidden unchecked value before each checkbox.
+        # The submitted checkbox value takes precedence when it is checked.
+        for checkbox in form.form.xpath(
+            ".//input[@type='checkbox' and @checked and @name and not(@disabled)]"
+        ):
+            key = checkbox.attrib["name"]
+            if not key.endswith("[]"):
+                form_data[key] = checkbox.get("value", "on")
+        for textarea in form.form.xpath(".//textarea[@name]"):
+            # The browser strips one leading newline after a textarea start tag.
+            form_data[textarea.attrib["name"]] = (textarea.value or "").removeprefix(
+                "\n"
+            )
         submit_endpoint = form.form.get("action") or endpoint
         return form_data, submit_endpoint
 

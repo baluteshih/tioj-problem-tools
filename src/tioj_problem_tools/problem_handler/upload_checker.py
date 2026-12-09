@@ -25,7 +25,11 @@ def upload_checker(
     data = {}
 
     checker = helper.read_file(problem.full_path(settings.path.checker))
-    data[settings.tioj_instance.checker] = helper.replace_header(checker, settings)
+    data[settings.tioj_instance.checker] = (
+        helper.restore_tioj_header(checker, problem.metadata, problem_id)
+        if problem.metadata.get("tioj_native_text")
+        else helper.replace_header(checker, settings)
+    )
 
     tioj.submit_form(settings.endpoints.edit_problem % problem_id, data=data)
 

@@ -10,6 +10,8 @@ The tool uses TIOJ's HTML interface. Different deployments may expose different 
 | --- | --- | --- |
 | `login` | `users/sign_in` | None |
 | `create_problem` | `problems/new` | None |
+| `problem_json` | `problems/%s.json` | Problem ID |
+| `download_testdata` | `testdata/%s?type=%s` | Testcase ID, `input` or `output` |
 | `edit_problem` | `problems/%s/edit` | Problem ID |
 | `testdata_list` | `problems/%s/testdata` | Problem ID |
 | `create_testdata` | `problems/%s/testdata/new` | Problem ID |

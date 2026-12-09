@@ -1,6 +1,6 @@
 import json
 import os
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -65,6 +65,18 @@ def write_json(path: str | os.PathLike[str], data: Any) -> None:
             json.dump(data, json_file)
     except (OSError, ValueError, TypeError) as err:
         raise TIOJError(f"({path}) {err}") from err
+
+
+def restore_tioj_header(
+    content: str, metadata: Mapping[str, Any], problem_id: str
+) -> str:
+    """Retarget the filename used by TIOJ's header library on a copied problem."""
+    source_id = metadata.get("tioj_source_problem_id")
+    if metadata.get("has_grader") and source_id:
+        return content.replace(
+            f"lib{int(source_id):04d}.h", f"lib{int(problem_id):04d}.h"
+        )
+    return content
 
 
 def compress_id_list(ids: Iterable[str | int]) -> str:

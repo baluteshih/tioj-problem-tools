@@ -36,8 +36,8 @@ def update_testcase(
 
     data_endpointmap = get_data_endpointmap(problem_id, tioj, settings)
 
-    data = testcase_limits(problem.metadata, settings)
     for name in problem.testdata:
+        data = testcase_limits(problem.metadata, settings, name)
         helper.throw_status(f"Updating testcase {basename(name)}...")
         if basename(name) in data_endpointmap:
             for endpoint in data_endpointmap[basename(name)]:

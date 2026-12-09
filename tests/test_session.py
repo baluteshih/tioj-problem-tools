@@ -157,3 +157,25 @@ def test_public_page_with_cookies_is_not_logged_in(session):
     )
     assert session.loggedin() is False
     assert session.whoami() == ""
+
+
+def test_form_preserves_rails_checkbox_and_textarea_values(session):
+    session.tioj_session.get.return_value = SimpleNamespace(
+        status_code=200,
+        content=b"""<form action="/problems/42">
+          <input name="problem[strict_mode]" type="hidden" value="0">
+          <input name="problem[strict_mode]" type="checkbox" value="1" checked>
+          <input name="problem[judge_between_stages]" type="hidden" value="0">
+          <input name="problem[judge_between_stages]" type="checkbox" value="1">
+          <textarea name="problem[sjcode]">
+
+int main() {}
+</textarea>
+        </form>""",
+    )
+    session.tioj_session.post.return_value = SimpleNamespace(status_code=200)
+    session.submit_form("problems/42/edit", {"problem[name]": "New title"})
+    data = session.tioj_session.post.call_args.kwargs["data"]
+    assert data["problem[strict_mode]"] == "1"
+    assert data["problem[judge_between_stages]"] == "0"
+    assert data["problem[sjcode]"] == "\nint main() {}\n"

@@ -47,6 +47,8 @@ class Problem:
         if problem_format == ProblemFormat.TMT:
             samples, testdata = read_tmt_recipe(self, settings)
 
+        if self.metadata.get("use_public_sample"):
+            samples = None
         verify_sample(self, settings, expected=samples)
         verify_solutions(self, settings, problem_format=problem_format)
         if problem_format == ProblemFormat.TPS:

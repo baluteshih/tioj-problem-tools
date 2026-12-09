@@ -1,4 +1,5 @@
 from contextlib import closing
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
@@ -12,6 +13,7 @@ from tioj_problem_tools import __version__, env
 from tioj_problem_tools.config import init_config as initialize_config
 from tioj_problem_tools.config import require_configuration, settings
 from tioj_problem_tools.exceptions import TIOJError
+from tioj_problem_tools.problem_handler.download import download_problem
 from tioj_problem_tools.problem_handler.problem import ProblemFormat
 from tioj_problem_tools.session import open_session
 from tioj_problem_tools.submit import get_compilers, submit_submission
@@ -189,6 +191,31 @@ def delete_submission(
         )
 
 
+class DownloadFormat(StrEnum):
+    TPS = "tps"
+    TMT = "tmt"
+
+
+@app.command()
+def download(
+    problem_id: str = typer.Argument(..., help="TIOJ problem ID."),
+    prob_dir: Path = typer.Argument(
+        ..., help="New directory for the downloaded package."
+    ),
+    problem_format: DownloadFormat = typer.Option(
+        ...,
+        "--format",
+        help="Output package format.",
+    ),
+):
+    """Download a TIOJ problem. Requires admin permission."""
+    with closing(open_session(require_admin=True)) as tioj:
+        download_problem(
+            tioj, settings, problem_id, prob_dir, ProblemFormat(problem_format)
+        )
+    helper.throw_info(f"Downloaded problem {problem_id} to {prob_dir}.")
+
+
 @app.command()
 def upload_problem(
     prob_dir: Path = typer.Argument(
@@ -251,6 +278,16 @@ def upload_problem(
             prob_dir, problem_id, tioj, settings, problem_format=problem_format
         )
 
+        testdata_first = (
+            update["testdata"]
+            and update["metadata"]
+            and problem.metadata.get("tioj_native_text")
+            and problem.metadata.get("verdict_ignore_td_list")
+        )
+        # TIOJ clips verdict-ignore positions to the currently uploaded testcase count.
+        if testdata_first:
+            problem_handler.upload_testdata(problem, problem_id, tioj, settings)
+
         if update["metadata"]:
             problem_handler.edit_problem(
                 problem, problem_id, tioj, settings, clear_missing_statements
@@ -271,7 +308,7 @@ def upload_problem(
             )
             problem_handler.upload_grader(problem, problem_id, tioj, settings)
 
-        if update["testdata"]:
+        if update["testdata"] and not testdata_first:
             problem_handler.upload_testdata(problem, problem_id, tioj, settings)
 
         if update["subtasks_data"]:
