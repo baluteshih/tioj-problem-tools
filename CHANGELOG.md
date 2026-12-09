@@ -4,6 +4,15 @@ Notable changes to TIOJ Problem Tools are documented here. Versions follow [Sema
 
 ## [Unreleased]
 
+## [2.1.0]
+
+### Added
+
+- Verify, upload, and update generated [TMT](https://github.com/Task-Management-Tools/tmt-cli) CMS batch packages with standalone solutions and the default checker. The importer reads testcase extensions from `problem.yaml` and preserves subtask scores and inherited testcase membership from `recipe`.
+- Select TPS or TMT explicitly with `--format tps` or `--format tmt` on `verify-problem`, `upload-problem`, and `update-testcase`. The default auto-detection prefers TPS if both metadata files are present.
+- Validate TMT metadata and optional `verdicts.yaml` using editable JSON schemas. Run `tioj init-config` to add the schema files to an existing configuration directory.
+- Document TPS and TMT package layouts and upload workflows side by side.
+
 ## [2.0.0]
 
 The first formally tagged release consolidates the maintenance work and features added since the legacy `1.0.3` version. It introduces an installable CLI, a local configuration workflow, an offline regression suite, and a documentation site.
